@@ -441,15 +441,14 @@ function renderRuns(runs) {
     const timestamp = element('time', 'run-time', formatDate(run.createdAt));
     if (run.createdAt) timestamp.dateTime = run.createdAt;
     result.append(runBadge(run.status), timestamp);
+    row.append(...flowCells(run), result);
     if (run.updateUrl) {
-      const link = element('a', 'run-link', 'View in Komodo ↗');
+      const link = element('a', 'run-link', 'View details →');
       link.href = run.updateUrl;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      result.append(link);
+      row.append(link);
     }
-    row.append(...flowCells(run), result);
-    if (run.detail && run.status !== 'succeeded') row.append(element('p', 'run-detail', run.detail));
     list.append(row);
   }
 }
