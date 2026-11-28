@@ -159,6 +159,8 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .status-text.negative::before { background: var(--red); }
 
 .run-detail, .run-time { color: var(--muted); font-size: .82rem; }
+.run-link { display: block; width: fit-content; color: var(--muted); font-size: .82rem; text-decoration: underline; text-underline-offset: .2em; }
+.run-link:hover { color: var(--accent); }
 .run-result .status-text { line-height: 1.5rem; }
 .run-detail { grid-column: 1 / -1; padding: .5rem .65rem; border-left: 2px solid var(--line); white-space: pre-wrap; }
 

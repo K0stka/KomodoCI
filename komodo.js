@@ -63,10 +63,10 @@ export function komodoClient({ url, key, secret }) {
       let update;
       if (!updateId) {
         update = await request('execute', run.action, { [operations.get(run.action).field]: run.target });
-        if (update?.status === 'Complete') return update;
         updateId = update?._id?.$oid ?? update?._id;
-        if (typeof updateId !== 'string' || !updateId) throw uncertain('Komodo did not return an update ID.');
-        saveUpdateId(updateId);
+        if (typeof updateId === 'string' && updateId) saveUpdateId(updateId);
+        else if (update?.status !== 'Complete') throw uncertain('Komodo did not return an update ID.');
+        if (update?.status === 'Complete') return update;
       }
 
       const deadline = Date.now() + 60 * 60_000;

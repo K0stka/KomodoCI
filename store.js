@@ -45,7 +45,7 @@ export function openStore(filename) {
         ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled),
         lastRunAt: rule.lastRunAt === null ? null : new Date(rule.lastRunAt).toISOString(),
       })),
-    runs: () => statement('SELECT id,ruleId,name,repo,event,ref,action,target,targetLabel,status,detail,createdAt FROM runs ORDER BY id DESC LIMIT 50')
+    runs: () => statement('SELECT id,ruleId,name,repo,event,ref,action,target,targetLabel,status,detail,createdAt,updateId FROM runs ORDER BY id DESC LIMIT 50')
       .all().map(run => ({ ...run, createdAt: new Date(run.createdAt).toISOString() })),
     repositories: () => statement('SELECT name,defaultBranch FROM github_repositories ORDER BY name').all(),
     refs: (repo, kind) => statement('SELECT ref FROM github_refs WHERE repo=? AND kind=? ORDER BY ref')

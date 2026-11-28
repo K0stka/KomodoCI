@@ -53,6 +53,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
         PATH: process.env.PATH, DB_PATH: join(directory, 'test.sqlite'), HOST: '127.0.0.1', PORT: '0',
         DASHBOARD_USERNAME: 'admin', DASHBOARD_PASSWORD: 'password',
         KOMODO_URL: `http://127.0.0.1:${komodo.address().port}`,
+        KOMODO_WEB_URL: 'https://komodo.example.com',
         KOMODO_API_KEY: 'mock-key', KOMODO_API_SECRET: 'mock-secret',
         GITHUB_WEBHOOK_SECRET: webhookSecret, GITHUB_APP_INSTALLATION_IDS: '42', ACTIONS_SECRET: actionsSecret,
       },
@@ -135,6 +136,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
     await delay(30);
   }
   assert.deepEqual((await state()).runs.map(run => run.status), ['succeeded', 'succeeded']);
+  assert.ok((await state()).runs.every(run => run.updateUrl === 'https://komodo.example.com/updates/update-id'));
   assert.deepEqual((await state()).runs.map(run => run.name), [name, name]);
   assert.deepEqual((await state()).runs.map(run => run.repo), [rule.repo, rule.repo]);
   assert.deepEqual(calls.filter(call => call.path === '/execute'), Array.from({ length: 2 }, () => ({
