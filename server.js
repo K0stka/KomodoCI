@@ -28,6 +28,9 @@ const komodoWebOrigin = komodoWebUrl ? new URL(komodoWebUrl) : null;
 if (komodoWebOrigin && !['http:', 'https:'].includes(komodoWebOrigin.protocol)) {
   throw new Error('KOMODO_WEB_URL must use HTTP or HTTPS.');
 }
+const komodoUpdateUrl = id => id && komodoWebOrigin
+  ? new URL('/updates/' + encodeURIComponent(id), komodoWebOrigin.origin).href
+  : null;
 const dbPath = env.DB_PATH || 'data/komodoci.sqlite';
 await mkdir(dirname(dbPath), { recursive: true });
 const store = openStore(dbPath);
@@ -190,12 +193,11 @@ const server = createServer(async (request, response) => {
     }
     if (method === 'GET' && pathname === '/api/state') {
       return json(response, 200, {
-        rules: store.rules(), runs: store.runs().map(({ updateId, ...run }) => ({
-          ...run,
-          updateUrl: updateId && komodoWebOrigin
-            ? new URL('/updates/' + encodeURIComponent(updateId), komodoWebOrigin.origin).href
-            : null,
-        })), komodoConfigured: komodo.configured,
+        rules: store.rules().map(({ lastRunUpdateId, ...rule }) => ({
+          ...rule, lastRunUrl: komodoUpdateUrl(lastRunUpdateId),
+        })),
+        runs: store.runs().map(({ updateId, ...run }) => ({ ...run, updateUrl: komodoUpdateUrl(updateId) })),
+        komodoConfigured: komodo.configured,
         webhooksEnabled: Boolean(env.GITHUB_WEBHOOK_SECRET), actionsEnabled: Boolean(env.ACTIONS_SECRET),
       });
     }

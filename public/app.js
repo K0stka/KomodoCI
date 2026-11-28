@@ -334,6 +334,20 @@ function flowCells(flow) {
   return [identity, trigger, destination];
 }
 
+function komodoLink(className, url) {
+  const link = element('a', className);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+function komodoLinkIcon() {
+  const arrow = element('span', 'run-link-icon', '↗');
+  arrow.setAttribute('aria-hidden', 'true');
+  return arrow;
+}
+
 function renderRules(rules) {
   const list = byId('rule-list');
   byId('mapping-columns').hidden = !rules.length;
@@ -354,7 +368,9 @@ function renderRules(rules) {
     result.append(element('span', 'mobile-label', 'Last run'));
     if (rule.lastRunAt) {
       const status = rule.lastRunStatus || 'unknown';
-      const summary = element('span', 'last-run-summary');
+      const summary = rule.lastRunUrl
+        ? komodoLink('last-run-summary', rule.lastRunUrl)
+        : element('span', 'last-run-summary');
       const indicator = element('span', 'last-run-status');
       indicator.dataset.status = status;
       indicator.setAttribute('role', 'img');
@@ -363,6 +379,7 @@ function renderRules(rules) {
       const time = element('time', '', formatRunAge(rule.lastRunAt));
       time.dateTime = rule.lastRunAt;
       summary.append(indicator, time);
+      if (rule.lastRunUrl) summary.append(komodoLinkIcon());
       result.append(summary);
     } else {
       result.append(element('span', '', 'Never'));
@@ -443,14 +460,9 @@ function renderRuns(runs) {
     result.append(runBadge(run.status), timestamp);
     row.append(...flowCells(run), result);
     if (run.updateUrl) {
-      const link = element('a', 'run-link');
+      const link = komodoLink('run-link', run.updateUrl);
       link.setAttribute('aria-label', 'View details in Komodo (opens in a new tab)');
-      const arrow = element('span', 'run-link-icon', '↗');
-      arrow.setAttribute('aria-hidden', 'true');
-      link.append(element('span', 'run-link-label', 'View details'), arrow);
-      link.href = run.updateUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
+      link.append(element('span', 'run-link-label', 'View details'), komodoLinkIcon());
       row.append(link);
     }
     list.append(row);

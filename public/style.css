@@ -129,6 +129,8 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .mobile-label { display: none; }
 .last-run { align-self: center; color: var(--muted); line-height: 1.5rem; }
 .last-run-summary { display: inline-flex; align-items: center; gap: .45rem; }
+a.last-run-summary { justify-self: start; }
+a.last-run-summary:hover { color: var(--accent); }
 .last-run-status { width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: currentColor; }
 .last-run-status[data-status="succeeded"] { color: var(--green); }
 .last-run-status[data-status="failed"] { color: var(--red); }
@@ -320,7 +322,7 @@ dialog::backdrop { background: #090b0cd9; }
   .run-row:has(.run-link) .rule-identity { padding-left: 2.75rem; }
   .run-link { position: absolute; top: .8rem; left: .45rem; justify-content: center; width: 2.75rem; height: 2.75rem; }
   .run-link-label { display: none; }
-  .run-link-icon { font-size: 1.15rem; }
+  .run-link .run-link-icon { font-size: 1.15rem; }
   .mobile-label { display: inline; color: var(--muted); font-size: .8rem; }
 }
 
