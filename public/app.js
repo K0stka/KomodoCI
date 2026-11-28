@@ -240,11 +240,23 @@ function enhancePicker(select, searchable) {
   };
 }
 
-function message(id, content, error = false) {
-  const node = byId(id);
-  node.textContent = content;
-  node.hidden = !content;
-  node.classList.toggle('error', error);
+function notify(content, error = false) {
+  const region = byId(deleteDialog.open ? 'dialog-toasts' : 'toasts');
+  if ([...region.children].some(item => item.dataset.content === content)) return;
+  const toast = element('div', error ? 'toast toast-error' : 'toast toast-success');
+  toast.dataset.content = content;
+  const body = element('div', 'toast-body');
+  body.setAttribute('role', error ? 'alert' : 'status');
+  body.append(icon(error ? 'circle-alert' : 'check'), element('span', '', content));
+  const dismiss = element('button', 'toast-dismiss');
+  dismiss.type = 'button';
+  dismiss.setAttribute('aria-label', 'Dismiss notification');
+  dismiss.append(icon('x'));
+  dismiss.addEventListener('click', () => toast.remove());
+  toast.append(body, dismiss);
+  if (region.children.length >= 3) region.firstElementChild.remove();
+  region.append(toast);
+  if (!error) setTimeout(() => toast.remove(), 5000);
 }
 
 async function request(path, { method = 'GET', body, signal } = {}) {
@@ -350,7 +362,6 @@ function renderRules(rules, runs) {
       actionButton('Delete', `Delete ${rule.name}`, () => {
         deletingId = rule.id;
         byId('delete-description').textContent = `“${rule.name}” will stop responding to new events.`;
-        message('delete-error', '');
         deleteDialog.showModal();
       }, 'text-danger', 'trash'),
     );
@@ -427,10 +438,9 @@ async function loadState() {
   stateLoaded = true;
 }
 
-async function refreshState() {
+async function refreshState({ silent = false } = {}) {
   if (working) return;
   setWorking(true);
-  message('notice', '');
   try {
     await loadState();
   } catch (error) {
@@ -438,31 +448,30 @@ async function refreshState() {
       byId('rule-list').replaceChildren(element('p', 'empty', 'Mappings unavailable.'));
       byId('run-list').replaceChildren(element('p', 'empty', 'Activity unavailable.'));
     }
-    message('notice', error.message, true);
+    if (!silent) notify(error.message, true);
   } finally {
     setWorking(false);
   }
 }
 
-async function mutate(path, options, success, close, errorId = 'notice') {
+async function mutate(path, options, success, close) {
   if (working) return;
   setWorking(true);
-  message(errorId, '');
   try {
     await request(path, options);
     close?.();
     try {
       await loadState();
-      message('notice', success);
+      notify(success);
     } catch (error) {
       // The write succeeded. Clear stale controls until a refresh can reconcile them.
       stateLoaded = false;
       byId('rule-list').replaceChildren(element('p', 'empty', 'Waiting for mappings to reload…'));
       byId('mapping-columns').hidden = true;
-      message('notice', `${success} Could not refresh the dashboard: ${error.message}`, true);
+      notify(`${success} Could not refresh the dashboard: ${error.message}`, true);
     }
   } catch (error) {
-    message(errorId, error.message, true);
+    notify(error.message, true);
   } finally {
     setWorking(false);
   }
@@ -476,7 +485,11 @@ function selection(key) {
 function syncManual(key, focus = false) {
   const show = pickers[key].value === manual;
   byId(key + '-manual').hidden = !show;
-  if (key === 'ref') message('pattern-hint', show ? refHints[fields.event.value] : '');
+  if (key === 'ref') {
+    const hint = byId('pattern-hint');
+    hint.textContent = refHints[fields.event.value];
+    hint.hidden = !show;
+  }
   if (show && focus) fields[key].focus();
 }
 
@@ -580,7 +593,6 @@ function showStep(index) {
   byId('creation-steps').hidden = editingId !== null;
   byId('back-editor').hidden = editingId !== null || index === 0;
   byId('save-rule').textContent = editingId !== null || index === 1 ? 'Save mapping' : 'Continue';
-  message('form-error', '');
   steps[index].querySelector('h2').focus();
   window.scrollTo(0, 0);
 }
@@ -627,7 +639,7 @@ function closeEditor() {
 }
 
 function validate(field, content) {
-  message('form-error', content, true);
+  notify(content, true);
   (pickers[field].value === manual ? fields[field] : dropdowns.get(pickers[field]).trigger).focus();
 }
 
@@ -660,6 +672,7 @@ byId('cancel-delete').addEventListener('click', () => deleteDialog.close());
 deleteDialog.addEventListener('cancel', (event) => {
   if (working) event.preventDefault();
 });
+deleteDialog.addEventListener('close', () => byId('dialog-toasts').replaceChildren());
 
 function resetRef() {
   fields.ref.value = '';
@@ -711,12 +724,12 @@ form.addEventListener('submit', (event) => {
   void mutate(isEdit ? rulePath(editingId) : '/api/rules', {
     method: isEdit ? 'PUT' : 'POST',
     body,
-  }, isEdit ? 'Mapping updated.' : 'Mapping created.', closeEditor, 'form-error');
+  }, isEdit ? 'Mapping updated.' : 'Mapping created.', closeEditor);
 });
 
 byId('delete-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  void mutate(rulePath(deletingId), { method: 'DELETE' }, 'Mapping deleted.', () => deleteDialog.close(), 'delete-error');
+  void mutate(rulePath(deletingId), { method: 'DELETE' }, 'Mapping deleted.', () => deleteDialog.close());
 });
 
 for (const select of [...Object.values(pickers), fields.event, fields.action]) {
@@ -724,6 +737,6 @@ for (const select of [...Object.values(pickers), fields.event, fields.action]) {
 }
 setInterval(() => {
   if (!document.hidden && editor.hidden && !deleteDialog.open &&
-      !document.activeElement?.closest('.rule-controls')) void refreshState();
+      !document.activeElement?.closest('.rule-controls')) void refreshState({ silent: true });
 }, 15_000);
 void refreshState();

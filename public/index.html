@@ -20,7 +20,6 @@
   </header>
 
   <main class="shell" id="dashboard">
-    <p id="notice" role="status" hidden></p>
 
     <section id="mappings" aria-labelledby="mappings-title">
       <header class="section-heading">
@@ -98,7 +97,6 @@
           <label class="check"><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Mapping enabled</label>
         </div>
       </section>
-      <p id="form-error" role="alert" hidden></p>
       <footer class="wizard-actions">
         <button type="button" id="cancel-editor" class="quiet">Cancel</button>
         <div>
@@ -114,12 +112,13 @@
     <form id="delete-form">
       <h2 id="delete-title">Delete mapping?</h2>
       <p id="delete-description"></p>
-      <p id="delete-error" role="alert" hidden></p>
       <footer class="dialog-actions">
         <button type="button" id="cancel-delete" autofocus>Cancel</button>
         <button type="submit" class="danger" id="confirm-delete">Delete mapping</button>
       </footer>
     </form>
+    <div id="dialog-toasts" class="toast-region"></div>
   </dialog>
+  <div id="toasts" class="toast-region"></div>
 </body>
 </html>

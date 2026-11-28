@@ -238,20 +238,46 @@ label { min-width: 0; font-size: .9rem; font-weight: 650; }
 .wizard-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; padding: .75rem var(--inset-padding); border-top: 1px solid var(--line); }
 .wizard-actions > div { display: flex; gap: .35rem; margin-left: auto; }
 
-#notice, .error { padding: .65rem .85rem; margin-bottom: .85rem; border: 1px solid #395949; border-radius: 9px; background: #20392f; color: var(--green); overflow-wrap: anywhere; }
-#notice.error, .error { background: #3e252e; border-color: #69404e; color: var(--red); }
-#form-error { margin-inline: var(--inset-padding); }
+.toast-region {
+  position: fixed;
+  z-index: 20;
+  top: max(.75rem, env(safe-area-inset-top));
+  right: .75rem;
+  width: min(24rem, calc(100vw - 1.5rem));
+  display: grid;
+  gap: .45rem;
+  pointer-events: none;
+}
+.toast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .35rem .3rem .8rem;
+  border: 1px solid #414146;
+  border-radius: 9px;
+  background: #202023;
+  color: #f0f0f2;
+  box-shadow: 0 .6rem 1.35rem #0008;
+  pointer-events: auto;
+  animation: toast-in 150ms ease-out both;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(-.25rem); } }
+.toast-body { display: flex; align-items: start; gap: .55rem; padding-block: .35rem; overflow-wrap: anywhere; font-size: .9rem; }
+.toast-body .icon { margin-top: .16rem; }
+.toast-success .toast-body .icon { color: var(--green); }
+.toast-error .toast-body .icon { color: var(--red); }
+.toast-dismiss { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-color: transparent; background: transparent; color: var(--muted); }
 dialog { width: min(31rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: inherit; }
 dialog::backdrop { background: #090b0cd9; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .45rem; margin-top: 1rem; }
 #delete-description { margin-top: .55rem; color: var(--muted); overflow-wrap: anywhere; }
-#delete-error { margin-top: .75rem; }
 
 @media (min-width: 760px) {
   #editor.is-edit { max-width: 900px; }
   .is-edit .wizard-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .is-edit .wizard-step + .action-step { border-top: 0; border-left: 1px solid var(--line); }
-  .is-edit .wizard-actions, .is-edit #form-error { grid-column: 1 / -1; }
+  .is-edit .wizard-actions { grid-column: 1 / -1; }
 }
 
 @media (max-width: 690px) {
@@ -278,6 +304,6 @@ dialog::backdrop { background: #090b0cd9; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dropdown-popup { animation: none; }
+  .dropdown-popup, .toast { animation: none; }
   .dropdown-trigger .icon, .floating-field span, .switch-track::before { transition: none; }
 }
