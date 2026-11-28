@@ -1,0 +1,22 @@
+services:
+  komodoci:
+    image: komodoci:local
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${CI_DASHBOARD_PUBLISH:?Set CI_DASHBOARD_PUBLISH}:8080"
+    volumes:
+      - "${CI_STATE_DIR:?Set CI_STATE_DIR}:/data"
+  relay:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "${CI_RELAY_PUBLISH:?Set CI_RELAY_PUBLISH}:8080"
+    configs:
+      - source: ci_webhook_nginx
+        target: /etc/nginx/conf.d/default.conf
+
+configs:
+  ci_webhook_nginx:
+    file: ./deploy/relay.conf

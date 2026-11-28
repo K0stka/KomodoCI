@@ -61,6 +61,14 @@ Available actions are **Deploy stack**, **Run procedure**, **Run action**, and *
 
 The worker records which runs Komodo reports as successful or failed. If a restart or connection failure leaves the outcome uncertain, check the target's update history in Komodo. KomodoCI does not automatically repeat an execution request with an uncertain result.
 
+## Self-update with Komodo
+
+Configure the existing CI stack to deploy from this repository's `main` branch using `compose.komodo.yaml`. For a private repository, give Komodo a Git account with read access to this repository. Enable **Run build** and disable **Auto pull** so Komodo builds the checked-out source. Keep the dashboard and GitHub App settings in the stack environment.
+
+Set `CI_STATE_DIR` to the stack's existing absolute state directory. Set `CI_DASHBOARD_PUBLISH` and `CI_RELAY_PUBLISH` to the existing published ports, using the `address:port` form to bind to a specific interface. Route the public webhook to the relay port. The relay forwards only `POST /hooks/github`.
+
+Once the repo-backed stack is running, create a flow for this repository with **Push** on `main` and **Deploy stack** targeting the CI stack. The trusted GitHub App installation must cover this repository, and the KomodoCI service account needs execute permission on the CI stack. Restrict updates to `main` to users authorized to deploy. If KomodoCI is unavailable, deploy the stack directly from Komodo.
+
 ## Development
 
 Run `npm test` with Node.js 24. The test suite uses a temporary SQLite database and a mock Komodo API. To run the app directly, copy the example environment file, set your values, and run `node --env-file=.env server.js`.
