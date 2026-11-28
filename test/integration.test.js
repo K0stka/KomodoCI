@@ -78,7 +78,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   const state = async () => (await request('/api/state', { headers: auth })).json();
   await start();
   assert.equal((await request('/')).status, 401);
-  assert.match(await (await request('/', { headers: auth })).text(), /Automation dashboard/);
+  assert.match(await (await request('/', { headers: auth })).text(), /id="mappings-title"/);
   for (const file of ['/app.js', '/style.css']) assert.equal((await request(file, { headers: auth })).status, 200);
   const targets = await request('/api/targets?action=DeployStack', { headers: auth });
   assert.deepEqual(await targets.json(), { targets: [{ id: 'stack-id', name: 'production' }] });

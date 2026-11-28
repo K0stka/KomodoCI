@@ -109,21 +109,27 @@ function renderRules(rules, runs) {
 
   for (const rule of rules) {
     const row = element('article', 'rule-row');
-    const identity = element('div', 'rule-identity');
-    identity.append(element('h3', '', rule.name));
+    const identity = element('header', 'rule-identity');
+    identity.append(element('h2', '', rule.repo), badge(rule.enabled ? 'Enabled' : 'Disabled',
+      rule.enabled ? 'positive' : 'neutral'));
+    const flow = element('div', 'rule-flow');
+    const trigger = element('div', 'flow-node trigger');
+    trigger.append(element('span', 'cell-label', 'GitHub trigger'),
+      element('strong', '', eventLabels[rule.event] ?? rule.event));
+    if (rule.ref) trigger.append(element('code', '', rule.ref));
+    const destination = element('div', 'flow-node destination');
+    destination.append(element('span', 'cell-label', 'Komodo action'),
+      element('strong', '', actionLabels[rule.action] ?? rule.action),
+      element('span', 'target-name', rule.targetLabel || rule.target));
+    flow.append(trigger, destination);
+
+    const footer = element('footer', 'rule-footer');
     const latest = runs.find(run => run.ruleId === rule.id);
     if (latest) {
       const result = element('div', 'last-run');
       result.append(element('span', '', 'Last run'), runBadge(latest.status));
-      identity.append(result);
+      footer.append(result);
     }
-
-    const destination = element('div', 'rule-destination');
-    destination.append(
-      element('span', 'cell-label', 'Komodo action'),
-      element('span', '', actionLabels[rule.action] ?? rule.action),
-      element('span', 'target-name', rule.targetLabel || rule.target),
-    );
 
     const controls = element('div', 'rule-controls');
     const toggle = rule.enabled ? 'Disable' : 'Enable';
@@ -143,8 +149,8 @@ function renderRules(rules, runs) {
       }, 'text-danger'),
     );
 
-    row.append(identity, destination, badge(rule.enabled ? 'Enabled' : 'Disabled',
-      rule.enabled ? 'positive' : 'neutral'), controls);
+    footer.append(controls);
+    row.append(identity, flow, footer);
     list.append(row);
   }
 }
@@ -180,9 +186,8 @@ function renderRuns(runs) {
     const context = [run.repo, eventLabels[run.event] ?? run.event, run.ref].filter(Boolean);
     const destination = [actionLabels[run.action] ?? run.action, run.targetLabel || run.target].filter(Boolean);
     body.append(
-      element('h3', '', run.name || 'GitHub event'),
+      element('h2', '', destination.join(' · ') || 'GitHub event'),
       element('p', 'mono', context.join(' · ')),
-      element('p', '', destination.join(' · ')),
     );
     if (run.detail) body.append(element('p', 'run-detail', run.detail));
 
@@ -415,6 +420,7 @@ function openEditor(rule) {
   byId('editor-title').textContent = rule ? 'Edit mapping' : 'New mapping';
   byId('dashboard').hidden = true;
   byId('dashboard-nav').hidden = true;
+  refresh.hidden = true;
   editor.hidden = false;
   showStep(0);
   void loadRepositories();
@@ -425,6 +431,7 @@ function closeEditor() {
   editor.hidden = true;
   byId('dashboard').hidden = false;
   byId('dashboard-nav').hidden = false;
+  refresh.hidden = false;
   editorOpener?.focus();
 }
 
@@ -440,6 +447,17 @@ function review(id, entries) {
   ]));
 }
 
+function showDashboardSection() {
+  const active = location.hash === '#activity' ? 'activity' : 'mappings';
+  for (const id of ['mappings', 'activity']) byId(id).hidden = id !== active;
+  for (const link of byId('dashboard-nav').querySelectorAll('a')) {
+    if (link.hash === '#' + active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+window.addEventListener('hashchange', showDashboardSection);
+showDashboardSection();
 refresh.addEventListener('click', refreshState);
 addRule.addEventListener('click', () => openEditor());
 byId('cancel-editor').addEventListener('click', closeEditor);
