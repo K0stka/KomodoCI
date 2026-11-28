@@ -268,6 +268,8 @@ dialog::backdrop { background: #090b0cd9; }
 @media (min-width: 760px) {
   #editor.is-edit { max-width: 900px; }
   .is-edit .wizard-panel { display: grid; grid-template-columns: minmax(0, 1fr) 2rem minmax(0, 1fr); }
+  .is-edit .action-step { display: grid; grid-template-rows: auto 1fr; }
+  .is-edit .action-step .fields { align-self: center; }
   .step-link .icon { transform: none; }
   .is-edit .wizard-actions { grid-column: 1 / -1; }
 }
