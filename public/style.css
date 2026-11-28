@@ -73,7 +73,6 @@ nav a[aria-current="page"] { color: #fff; box-shadow: inset 0 -1px #ececee; }
 main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.45rem; }
 .section-heading button { flex: none; }
-.list-summary { margin: 0 0 .6rem; color: var(--muted); font-size: .86rem; }
 .list-frame { border: 1px solid var(--line); border-radius: var(--radius); background: var(--inset); }
 .empty { padding: 2.5rem 1rem; color: var(--muted); text-align: center; font-size: .9rem; }
 .mapping-empty { padding: clamp(2.5rem, 8vw, 4.5rem) 1rem; }
@@ -93,7 +92,7 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .rule-row:hover { background: #19191b; }
 .rule-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .rule-identity, .rule-cell { display: grid; min-width: 0; gap: .15rem; align-content: start; }
-.rule-identity { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .55rem; }
+.rule-identity { grid-template-columns: auto minmax(0, 1fr); align-self: center; align-items: center; gap: .55rem; }
 .repo-icon {
   display: inline-grid;
   place-items: center;
@@ -117,15 +116,16 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .rule-identity h2 { font-size: .98rem; font-weight: 650; line-height: 1.35; }
 .cell-value { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .4rem; font-size: .9rem; font-weight: 560; line-height: 1.5rem; }
 .cell-value .icon { margin-top: .25rem; color: var(--muted); }
-.rule-trigger > .cell-detail { margin-inline-start: 1.4rem; }
+.rule-trigger > .cell-detail, .action-name { margin-inline-start: 1.4rem; }
+.action-name, .run-action-name { font-size: .9rem; }
 .cell-detail, .mono, code { color: var(--muted); font-size: .83rem; }
 .mono, code { font-family: "Geist Mono", ui-monospace, monospace; }
 .mobile-label { display: none; }
-.last-run { line-height: 1.5rem; }
+.last-run { align-self: center; line-height: 1.5rem; }
 .rule-row.is-disabled { color: #98989f; }
 .rule-row.is-disabled .repo-icon, .rule-row.is-disabled .status-text { color: #98989f; }
 .rule-row.is-disabled .status-text::before { background: #777780; }
-.rule-controls { position: relative; justify-self: end; margin-block: -.625rem; }
+.rule-controls { position: relative; align-self: center; justify-self: end; margin-block: -.625rem; }
 .row-menu-button { display: grid; place-items: center; width: 44px; height: 44px; list-style: none; border-radius: 7px; color: var(--muted); cursor: pointer; }
 .row-menu-button::-webkit-details-marker { display: none; }
 .row-menu-button:hover, .rule-controls[open] .row-menu-button { color: #fff; background: #27272a; }

@@ -82,7 +82,7 @@ function ruleFrom(body) {
     if ((!optional && !value) || value.length > max) throw new HttpError(400, `Invalid rule field: ${key}.`);
     return value;
   };
-  const repo = field('repo', 200).toLowerCase();
+  const repo = field('repo', 200);
   const event = field('event', 20);
   const ref = field('ref', 200, true);
   const action = field('action', 30);

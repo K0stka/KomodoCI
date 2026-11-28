@@ -90,7 +90,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   const created = await request('/api/rules', { method: 'POST', body: JSON.stringify(rule), headers });
   assert.equal(created.status, 201);
   const { id, name } = await created.json();
-  assert.equal(name, 'owner/repo · Push · main');
+  assert.equal(name, 'Owner/Repo · Push · main');
 
   const event = {
     repository: { id: 1234, full_name: rule.repo, default_branch: 'default' },
@@ -136,6 +136,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   }
   assert.deepEqual((await state()).runs.map(run => run.status), ['succeeded', 'succeeded']);
   assert.deepEqual((await state()).runs.map(run => run.name), [name, name]);
+  assert.deepEqual((await state()).runs.map(run => run.repo), [rule.repo, rule.repo]);
   assert.deepEqual(calls.filter(call => call.path === '/execute'), Array.from({ length: 2 }, () => ({
     path: '/execute', type: 'DeployStack', params: { stack: 'stack-id' }, key: 'mock-key',
   })));
@@ -143,7 +144,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
 
   await stop();
   await start();
-  assert.equal((await state()).rules[0].repo, 'owner/repo');
+  assert.equal((await state()).rules[0].repo, 'Owner/Repo');
   assert.deepEqual(await (await webhook()).json(), { duplicate: true, queued: 0 });
   const rulePath = '/api/rules/' + id;
   const disabled = await request(rulePath, { method: 'PUT', headers, body: JSON.stringify({ ...rule, enabled: false }) });

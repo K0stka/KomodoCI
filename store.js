@@ -10,7 +10,8 @@ export function openStore(filename) {
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, repo TEXT NOT NULL, event TEXT NOT NULL,
       ref TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, enabled INTEGER NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS matching_rules ON rules(repo,event,enabled);
+    CREATE INDEX IF NOT EXISTS matching_rules_nocase ON rules(repo COLLATE NOCASE,event,enabled);
+    DROP INDEX IF EXISTS matching_rules;
     CREATE TABLE IF NOT EXISTS deliveries (id TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS runs (
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, repo TEXT NOT NULL, event TEXT NOT NULL,
@@ -68,7 +69,7 @@ export function openStore(filename) {
         const fresh = statement('INSERT OR IGNORE INTO deliveries (id) VALUES (?)').run(id).changes;
         let queued = 0;
         if (fresh) {
-          const rules = statement('SELECT * FROM rules WHERE repo=? AND event=? AND enabled=1 ORDER BY id')
+          const rules = statement('SELECT * FROM rules WHERE repo=? COLLATE NOCASE AND event=? AND enabled=1 ORDER BY id')
             .all(event.repo, event.event);
           const insert = statement(`INSERT INTO runs (ruleId,name,repo,event,ref,action,target,targetLabel,status,createdAt)
             VALUES (?,?,?,?,?,?,?,?,'queued',?)`);

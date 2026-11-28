@@ -89,12 +89,12 @@ function pickerIcon(select, option) {
   return icon(actionIcons[select === fields.action ? selected : fields.action.value] || 'layers');
 }
 
-function actionText({ action, target, targetLabel }) {
+function actionParts({ action, target, targetLabel }) {
   const label = targetLabel || target;
   const separator = targetLabel ? label.lastIndexOf(' · ') : -1;
   const runner = separator >= 0 ? label.slice(separator + 3) : '';
   const name = separator >= 0 ? label.slice(0, separator) : label;
-  return actionLabels[action] + (runner ? ' (' + runner + ')' : '') + ': ' + name;
+  return { type: actionLabels[action] + (runner ? ' (' + runner + ')' : '') + ':', name };
 }
 
 // Dropdown and Floating Label interaction patterns from interior.dev.
@@ -293,10 +293,6 @@ function badge(label, tone) {
 
 function renderRules(rules, runs) {
   const list = byId('rule-list');
-  const enabled = rules.filter((rule) => rule.enabled).length;
-  const summary = byId('rule-summary');
-  summary.textContent = `${rules.length} ${rules.length === 1 ? 'mapping' : 'mappings'} · ${enabled} enabled`;
-  summary.hidden = !rules.length;
   byId('mapping-columns').hidden = !rules.length;
   list.replaceChildren();
 
@@ -320,9 +316,11 @@ function renderRules(rules, runs) {
       triggerValue,
       element(rule.ref ? 'code' : 'span', 'cell-detail', rule.ref || 'Any ' + refKinds[rule.event].toLowerCase()));
     const destination = element('div', 'rule-cell rule-destination');
+    const action = actionParts(rule);
     const destinationValue = element('div', 'cell-value');
-    destinationValue.append(icon(actionIcons[rule.action]), element('span', '', actionText(rule)));
-    destination.append(element('span', 'mobile-label', 'Action'), destinationValue);
+    destinationValue.append(icon(actionIcons[rule.action]), element('span', '', action.type));
+    destination.append(element('span', 'mobile-label', 'Action'), destinationValue,
+      element('span', 'action-name', action.name));
 
     const result = element('div', 'rule-cell last-run');
     result.append(element('span', 'mobile-label', 'Last run'));
@@ -396,10 +394,8 @@ function renderRuns(runs) {
     const context = element('p', 'run-context');
     context.append(repositoryIcon(run.repo), element('span', 'mono', run.repo),
       element('span', 'run-source', [eventLabels[run.event], run.ref].filter(Boolean).join(' · ')));
-    body.append(
-      element('h2', '', actionText(run)),
-      context,
-    );
+    const action = actionParts(run);
+    body.append(element('h2', '', action.type), element('p', 'run-action-name', action.name), context);
     if (run.detail && run.status !== 'succeeded') body.append(element('p', 'run-detail', run.detail));
 
     const meta = element('div', 'run-meta');
@@ -433,8 +429,7 @@ async function refreshState() {
     await loadState();
   } catch (error) {
     if (!stateLoaded) {
-      byId('rule-summary').hidden = false;
-      byId('rule-summary').textContent = 'Mappings unavailable';
+      byId('rule-list').replaceChildren(element('p', 'empty', 'Mappings unavailable.'));
       byId('run-list').replaceChildren(element('p', 'empty', 'Activity unavailable.'));
     }
     message('notice', error.message, true);
@@ -456,10 +451,8 @@ async function mutate(path, options, success, close, errorId = 'notice') {
     } catch (error) {
       // The write succeeded. Clear stale controls until a refresh can reconcile them.
       stateLoaded = false;
-      byId('rule-list').replaceChildren();
+      byId('rule-list').replaceChildren(element('p', 'empty', 'Waiting for mappings to reload…'));
       byId('mapping-columns').hidden = true;
-      byId('rule-summary').hidden = false;
-      byId('rule-summary').textContent = 'Waiting for mappings to reload…';
       message('notice', `${success} Could not refresh the dashboard: ${error.message}`, true);
     }
   } catch (error) {
