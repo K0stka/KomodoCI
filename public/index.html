@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101011">
-  <title>KomodoCI · Dashboard</title>
+  <title>KomodCI</title>
+  <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
@@ -94,7 +95,7 @@
             <input name="target" placeholder=" " maxlength="200" autocapitalize="none" spellcheck="false">
             <span>Target name or ID</span>
           </label>
-          <label class="check"><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Mapping enabled</label>
+          <label class="check" id="edit-enabled" hidden><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Mapping enabled</label>
         </div>
       </section>
       <footer class="wizard-actions">

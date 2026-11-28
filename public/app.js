@@ -610,6 +610,7 @@ function openEditor(rule) {
   fields.event.value = rule?.event ?? 'push';
   fields.action.value = rule?.action ?? 'DeployStack';
   fields.enabled.checked = rule?.enabled ?? true;
+  byId('edit-enabled').hidden = !rule;
   dropdowns.get(fields.event).sync();
   dropdowns.get(fields.action).sync();
   const seed = (key, placeholder, value, label = value) => {
@@ -719,7 +720,7 @@ form.addEventListener('submit', (event) => {
   if (!target) return validate('target', 'Choose a target or enter a name or ID.');
   const body = {
     repo, event: fields.event.value, ref, action: fields.action.value, target,
-    targetLabel: targetLabel() || '', enabled: fields.enabled.checked,
+    targetLabel: targetLabel() || '', enabled: isEdit ? fields.enabled.checked : true,
   };
   void mutate(isEdit ? rulePath(editingId) : '/api/rules', {
     method: isEdit ? 'PUT' : 'POST',
