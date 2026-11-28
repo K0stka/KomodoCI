@@ -2,7 +2,7 @@
 
 # KomodoCI
 
-KomodoCI maps GitHub events to actions on a Komodo Core. The dashboard manages mappings and shows the last 50 runs, including their Komodo result. One Core can manage stacks across multiple servers. Choose the stack managed by that Core and Komodo handles the server selection.
+KomodoCI maps GitHub events to actions on a Komodo Core. The dashboard manages flows and shows the last 50 runs, including their Komodo result. One Core can manage stacks across multiple servers. Choose the stack managed by that Core and Komodo handles the server selection.
 
 ## Run with Docker
 
@@ -11,7 +11,7 @@ KomodoCI maps GitHub events to actions on a Komodo Core. The dashboard manages m
 3. Configure one of the GitHub delivery methods below, then run `docker compose up -d --build`.
 4. Open `http://localhost:8080`. Compose publishes on loopback by default. For direct intranet access, set `BIND_ADDRESS` to the host's private interface address, or leave the loopback binding and use an intranet reverse proxy.
 
-The Compose volume stores mappings, queued runs, delivery IDs, and activity in SQLite. Run one replica with this volume. Keep the `.env` file outside version control and back up the volume to preserve your mappings.
+The Compose volume stores flows, queued runs, delivery IDs, and activity in SQLite. Run one replica with this volume. Keep the `.env` file outside version control and back up the volume to preserve your flows.
 
 ## Private server with GitHub Actions
 
@@ -28,9 +28,9 @@ If you run KomodoCI on a VPS, the VPS needs a private route to the Komodo Core A
 
 1. Set `GITHUB_WEBHOOK_SECRET` to a random secret.
 2. In the GitHub repository or organization webhook settings, set the payload URL to `https://YOUR-HOST/hooks/github`, content type to `application/json`, and secret to the configured value.
-3. Subscribe to **Pushes** for branch and tag pushes, **Pull requests** for merges, and **Releases** for published releases. Select the events your mappings use.
+3. Subscribe to **Pushes** for branch and tag pushes, **Pull requests** for merges, and **Releases** for published releases. Select the events your flows use.
 
-Choose one delivery path per repository. Using both paths for the same event can run the same mapping twice.
+Choose one delivery path per repository. Using both paths for the same event can run the same flow twice.
 
 ### One installation for a GitHub account or organization
 
@@ -40,13 +40,13 @@ Register the app with read-only repository permissions for **Contents** and **Pu
 
 For a public app, set `GITHUB_APP_INSTALLATION_IDS` to the comma-separated installation IDs you trust. Find each ID at the end of its installed app's **Configure** URL in GitHub. Signed events from other installations are ignored. An explicitly empty value trusts no installations. Leave the variable unset only when you intentionally accept ordinary repository or organization webhooks that carry no installation ID.
 
-To populate the mapping wizard with all available repositories and refs, set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY_BASE64` in addition to the trusted installation IDs. Generate the key on the app's **General** settings page and encode the downloaded PEM as a single line, for example with `base64 -w 0 < app.private-key.pem` on Linux. Store the encoded key as a deployment secret. KomodoCI uses it server-side to mint short-lived read-only installation tokens. Without API credentials, the wizard offers repositories and refs from verified events it has seen and supports manual entry.
+To populate the flow wizard with all available repositories and refs, set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY_BASE64` in addition to the trusted installation IDs. Generate the key on the app's **General** settings page and encode the downloaded PEM as a single line, for example with `base64 -w 0 < app.private-key.pem` on Linux. Store the encoded key as a deployment secret. KomodoCI uses it server-side to mint short-lived read-only installation tokens. Without API credentials, the wizard offers repositories and refs from verified events it has seen and supports manual entry.
 
 With a private KomodoCI instance, the public reverse proxy can forward only `POST /hooks/github` over a private network. Forward the original body and GitHub headers so KomodoCI can verify the signature. Dashboard and API routes stay private.
 
-## Create mappings
+## Create flows
 
-Choose **New mapping** and enter the repository as `owner/repository`. Select the event, an optional ref glob, and the Komodo action and target. KomodoCI generates the mapping name from the repository, event, and filter. The dashboard looks up available targets and also accepts names or IDs.
+Choose **New flow** and enter the repository as `owner/repository`. Select the event, an optional ref glob, and the Komodo action and target. KomodoCI generates the flow name from the repository, event, and filter. The dashboard looks up available targets and also accepts names or IDs.
 
 | Event | When it runs | Example ref |
 | --- | --- | --- |

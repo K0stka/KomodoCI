@@ -14,7 +14,7 @@
     <div class="shell header-content">
       <a class="brand" href="/" aria-label="KomodoCI dashboard"><img class="brand-icon" src="/favicon.png?v=mono" width="24" height="24" alt="">KomodoCI</a>
       <nav id="dashboard-nav" aria-label="Dashboard sections">
-        <a href="#mappings" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#workflow"></use></svg>Mappings</a>
+        <a href="#flows" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#workflow"></use></svg>Flows</a>
         <a href="#activity"><svg class="icon" aria-hidden="true"><use href="/icons.svg#activity"></use></svg>Activity</a>
       </nav>
     </div>
@@ -22,16 +22,16 @@
 
   <main class="shell" id="dashboard">
 
-    <section id="mappings" aria-labelledby="mappings-title">
+    <section id="flows" aria-labelledby="flows-title">
       <header class="section-heading">
-        <h1 id="mappings-title">Mappings</h1>
-        <button type="button" class="primary with-icon" id="add-rule" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg>New mapping</button>
+        <h1 id="flows-title">Flows</h1>
+        <button type="button" class="primary with-icon" id="add-rule" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg>New flow</button>
       </header>
       <div class="list-frame">
         <div class="list-head" id="mapping-columns" aria-hidden="true" hidden>
           <span>Repository</span><span>Trigger</span><span>Action</span><span>Last run</span><span></span>
         </div>
-        <div id="rule-list" class="rule-list"><p class="empty">Loading mappings…</p></div>
+        <div id="rule-list" class="rule-list"><p class="empty">Loading flows…</p></div>
       </div>
     </section>
 
@@ -42,9 +42,9 @@
   </main>
 
   <main class="shell" id="editor" hidden aria-labelledby="editor-title">
-    <header class="wizard-heading"><h1 id="editor-title">New mapping</h1></header>
+    <header class="wizard-heading"><h1 id="editor-title">New flow</h1></header>
     <div class="wizard-layout">
-    <ol class="steps" id="creation-steps" aria-label="Mapping setup progress">
+    <ol class="steps" id="creation-steps" aria-label="Flow creation progress">
       <li aria-current="step"><span>1</span>Trigger</li>
       <li><span>2</span>Action</li>
     </ol>
@@ -95,7 +95,7 @@
             <input name="target" placeholder=" " maxlength="200" autocapitalize="none" spellcheck="false">
             <span>Target name or ID</span>
           </label>
-          <label class="check" id="edit-enabled" hidden><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Mapping enabled</label>
+          <label class="check" id="edit-enabled" hidden><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Flow enabled</label>
         </div>
       </section>
       <footer class="wizard-actions">
@@ -111,11 +111,11 @@
 
   <dialog id="delete-dialog" aria-labelledby="delete-title">
     <form id="delete-form">
-      <h2 id="delete-title">Delete mapping?</h2>
+      <h2 id="delete-title">Delete flow?</h2>
       <p id="delete-description"></p>
       <footer class="dialog-actions">
         <button type="button" id="cancel-delete" autofocus>Cancel</button>
-        <button type="submit" class="danger" id="confirm-delete">Delete mapping</button>
+        <button type="submit" class="danger" id="confirm-delete">Delete flow</button>
       </footer>
     </form>
     <div id="dialog-toasts" class="toast-region"></div>

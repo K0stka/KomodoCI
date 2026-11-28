@@ -310,7 +310,7 @@ function renderRules(rules, runs) {
 
   if (!rules.length) {
     const empty = element('div', 'empty mapping-empty');
-    empty.append(icon('workflow'), element('h2', '', 'No mappings yet'),
+    empty.append(icon('workflow'), element('h2', '', 'No flows yet'),
       element('p', '', 'Connect a GitHub event to a Komodo action.'));
     list.append(empty);
     return;
@@ -318,7 +318,7 @@ function renderRules(rules, runs) {
 
   for (const rule of rules) {
     const row = element('article', rule.enabled ? 'rule-row' : 'rule-row is-disabled');
-    if (!rule.enabled) row.setAttribute('aria-label', 'Disabled mapping');
+    if (!rule.enabled) row.setAttribute('aria-label', 'Disabled flow');
     const identity = element('header', 'rule-identity');
     const [owner, repoName] = rule.repo.split('/');
     const repoText = element('div', 'repo-text');
@@ -357,7 +357,7 @@ function renderRules(rules, runs) {
         void mutate(rulePath(rule.id), {
           method: 'PUT',
           body: { ...ruleBody(rule), enabled: !rule.enabled },
-        }, rule.enabled ? 'Mapping disabled.' : 'Mapping enabled.');
+        }, rule.enabled ? 'Flow disabled.' : 'Flow enabled.');
       }, '', rule.enabled ? 'circle-pause' : 'circle-play'),
       actionButton('Delete', `Delete ${rule.name}`, () => {
         deletingId = rule.id;
@@ -445,7 +445,7 @@ async function refreshState({ silent = false } = {}) {
     await loadState();
   } catch (error) {
     if (!stateLoaded) {
-      byId('rule-list').replaceChildren(element('p', 'empty', 'Mappings unavailable.'));
+      byId('rule-list').replaceChildren(element('p', 'empty', 'Flows unavailable.'));
       byId('run-list').replaceChildren(element('p', 'empty', 'Activity unavailable.'));
     }
     if (!silent) notify(error.message, true);
@@ -466,7 +466,7 @@ async function mutate(path, options, success, close) {
     } catch (error) {
       // The write succeeded. Clear stale controls until a refresh can reconcile them.
       stateLoaded = false;
-      byId('rule-list').replaceChildren(element('p', 'empty', 'Waiting for mappings to reload…'));
+      byId('rule-list').replaceChildren(element('p', 'empty', 'Waiting for flows to reload…'));
       byId('mapping-columns').hidden = true;
       notify(`${success} Could not refresh the dashboard: ${error.message}`, true);
     }
@@ -592,7 +592,7 @@ function showStep(index) {
   });
   byId('creation-steps').hidden = editingId !== null;
   byId('back-editor').hidden = editingId !== null || index === 0;
-  byId('save-rule').textContent = editingId !== null || index === 1 ? 'Save mapping' : 'Continue';
+  byId('save-rule').textContent = editingId !== null || index === 1 ? 'Save flow' : 'Continue';
   steps[index].querySelector('h2').focus();
   window.scrollTo(0, 0);
 }
@@ -620,7 +620,7 @@ function openEditor(rule) {
   byId('ref-label').textContent = refKind();
   seed('ref', 'Any ' + refKind().toLowerCase(), fields.ref.value);
   seed('target', 'Choose a target…', fields.target.value, rule?.targetLabel || fields.target.value);
-  byId('editor-title').textContent = rule ? 'Edit mapping' : 'New mapping';
+  byId('editor-title').textContent = rule ? 'Edit flow' : 'New flow';
   byId('dashboard').hidden = true;
   byId('dashboard-nav').hidden = true;
   editor.hidden = false;
@@ -647,8 +647,8 @@ function validate(field, content) {
 
 
 function showDashboardSection() {
-  const active = location.hash === '#activity' ? 'activity' : 'mappings';
-  for (const id of ['mappings', 'activity']) byId(id).hidden = id !== active;
+  const active = location.hash === '#activity' ? 'activity' : 'flows';
+  for (const id of ['flows', 'activity']) byId(id).hidden = id !== active;
   for (const link of byId('dashboard-nav').querySelectorAll('a')) {
     if (link.hash === '#' + active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -725,12 +725,12 @@ form.addEventListener('submit', (event) => {
   void mutate(isEdit ? rulePath(editingId) : '/api/rules', {
     method: isEdit ? 'PUT' : 'POST',
     body,
-  }, isEdit ? 'Mapping updated.' : 'Mapping created.', closeEditor);
+  }, isEdit ? 'Flow updated.' : 'Flow created.', closeEditor);
 });
 
 byId('delete-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  void mutate(rulePath(deletingId), { method: 'DELETE' }, 'Mapping deleted.', () => deleteDialog.close());
+  void mutate(rulePath(deletingId), { method: 'DELETE' }, 'Flow deleted.', () => deleteDialog.close());
 });
 
 for (const select of [...Object.values(pickers), fields.event, fields.action]) {
