@@ -12,7 +12,7 @@
 <body>
   <header class="topbar">
     <div class="shell header-content">
-      <a class="brand" href="/" aria-label="KomodoCI dashboard"><img class="brand-icon" src="/favicon.png?v=mono" width="24" height="24" alt="">KomodoCI</a>
+      <a class="brand" href="/" aria-label="KomodoCI dashboard"><img class="brand-icon" src="/favicon.png?v=mono" width="30" height="30" alt="">KomodoCI</a>
       <nav id="dashboard-nav" aria-label="Dashboard sections">
         <a href="#flows" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#workflow"></use></svg>Flows</a>
         <a href="#activity"><svg class="icon" aria-hidden="true"><use href="/icons.svg#activity"></use></svg>Activity</a>
@@ -77,7 +77,8 @@
           <p class="field-hint" id="pattern-hint" hidden></p>
         </div>
       </section>
-      <section class="wizard-step action-step" aria-labelledby="action-title" hidden>
+      <div class="step-link" aria-hidden="true"><svg class="icon"><use href="/icons.svg#arrow-right"></use></svg></div>
+      <section class="wizard-step" aria-labelledby="action-title" hidden>
         <h2 id="action-title" tabindex="-1">Action</h2>
         <div class="fields">
           <div class="picker-field"><label id="action-options-label" for="action-options">Komodo action</label>
@@ -95,7 +96,6 @@
             <input name="target" placeholder=" " maxlength="200" autocapitalize="none" spellcheck="false">
             <span>Target name or ID</span>
           </label>
-          <label class="check" id="edit-enabled" hidden><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Flow enabled</label>
         </div>
       </section>
       <footer class="wizard-actions">

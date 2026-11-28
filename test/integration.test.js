@@ -149,6 +149,10 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   const rulePath = '/api/rules/' + id;
   const disabled = await request(rulePath, { method: 'PUT', headers, body: JSON.stringify({ ...rule, enabled: false }) });
   assert.equal((await disabled.json()).enabled, false);
+  const edited = await request(rulePath, { method: 'PUT', headers, body: JSON.stringify({ ...rule, ref: 'develop', enabled: undefined }) });
+  const updated = await edited.json();
+  assert.equal(updated.ref, 'develop');
+  assert.equal(updated.enabled, false);
   assert.deepEqual(await (await webhook({ 'X-GitHub-Delivery': 'github-2' })).json(), { duplicate: false, queued: 0 });
   assert.equal((await request(rulePath, { method: 'DELETE', headers })).status, 204);
   assert.deepEqual((await state()).rules, []);

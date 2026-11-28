@@ -54,13 +54,14 @@ export function openStore(filename) {
       statement('INSERT OR IGNORE INTO github_refs (repo,kind,ref) VALUES (?,?,?)').run(name, kind, ref);
     },
     saveRule(rule, id) {
-      const fields = [rule.name, rule.repo, rule.event, rule.ref, rule.action, rule.target, rule.targetLabel, Number(rule.enabled)];
-      if (id) return statement('UPDATE rules SET name=?,repo=?,event=?,ref=?,action=?,target=?,targetLabel=?,enabled=? WHERE id=?')
-        .run(...fields, id).changes ? id : null;
-      return statement(`INSERT INTO rules (id,name,repo,event,ref,action,target,targetLabel,enabled)
+      const enabled = rule.enabled === undefined ? null : Number(rule.enabled);
+      const fields = [rule.name, rule.repo, rule.event, rule.ref, rule.action, rule.target, rule.targetLabel, enabled];
+      const saved = id ? statement(`UPDATE rules SET name=?,repo=?,event=?,ref=?,action=?,target=?,targetLabel=?,
+        enabled=COALESCE(?,enabled) WHERE id=? RETURNING id,enabled`).get(...fields, id)
+        : statement(`INSERT INTO rules (id,name,repo,event,ref,action,target,targetLabel,enabled)
         VALUES (MAX(COALESCE((SELECT MAX(id) FROM rules),0), COALESCE((SELECT MAX(ruleId) FROM runs),0))+1,
-          ?,?,?,?,?,?,?,?)`)
-        .run(...fields).lastInsertRowid;
+          ?,?,?,?,?,?,?,?) RETURNING id,enabled`).get(...fields);
+      return saved ? { id: saved.id, enabled: Boolean(saved.enabled) } : null;
     },
     deleteRule: id => statement('DELETE FROM rules WHERE id=?').run(id).changes,
     enqueue(id, event) {

@@ -77,7 +77,7 @@ function parseJson(body) {
   }
 }
 
-function ruleFrom(body) {
+function ruleFrom(body, create) {
   const field = (key, max, optional = false) => {
     const value = typeof body?.[key] === 'string' ? body[key].trim() : '';
     if ((!optional && !value) || value.length > max) throw new HttpError(400, `Invalid rule field: ${key}.`);
@@ -90,7 +90,8 @@ function ruleFrom(body) {
   const target = field('target', 200);
   const targetLabel = field('targetLabel', 200, true);
   if (!validRepo.test(repo)) throw new HttpError(400, 'Enter a repository as owner/repository.');
-  if (!events.has(event) || !operations.has(action) || typeof body.enabled !== 'boolean') {
+  const validEnabled = typeof body.enabled === 'boolean' || (!create && body.enabled === undefined);
+  if (!events.has(event) || !operations.has(action) || !validEnabled) {
     throw new HttpError(400, 'Invalid event, Komodo action, or enabled setting.');
   }
   const rule = { repo, event, ref, action, target, targetLabel, enabled: body.enabled };
@@ -234,10 +235,10 @@ const server = createServer(async (request, response) => {
         response.writeHead(204);
         return response.end();
       }
-      const rule = ruleFrom(parseJson(await readBody(request, 8192)));
+      const rule = ruleFrom(parseJson(await readBody(request, 8192)), create);
       const saved = store.saveRule(rule, create ? undefined : id);
       if (saved === null) throw new HttpError(404, 'Rule not found.');
-      return json(response, create ? 201 : 200, { id: saved, ...rule });
+      return json(response, create ? 201 : 200, { ...rule, ...saved });
     }
     throw new HttpError(404, 'Route not found.');
   } catch (error) {
