@@ -443,7 +443,11 @@ function renderRuns(runs) {
     result.append(runBadge(run.status), timestamp);
     row.append(...flowCells(run), result);
     if (run.updateUrl) {
-      const link = element('a', 'run-link', 'View details →');
+      const link = element('a', 'run-link');
+      link.setAttribute('aria-label', 'View details in Komodo (opens in a new tab)');
+      const arrow = element('span', 'run-link-icon', '↗');
+      arrow.setAttribute('aria-hidden', 'true');
+      link.append(element('span', 'run-link-label', 'View details'), arrow);
       link.href = run.updateUrl;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
