@@ -54,7 +54,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
         DASHBOARD_USERNAME: 'admin', DASHBOARD_PASSWORD: 'password',
         KOMODO_URL: `http://127.0.0.1:${komodo.address().port}`,
         KOMODO_API_KEY: 'mock-key', KOMODO_API_SECRET: 'mock-secret',
-        GITHUB_WEBHOOK_SECRET: webhookSecret, ACTIONS_SECRET: actionsSecret,
+        GITHUB_WEBHOOK_SECRET: webhookSecret, GITHUB_APP_INSTALLATION_IDS: '42', ACTIONS_SECRET: actionsSecret,
       },
     });
     const reader = createInterface({ input: child.stdout });
@@ -92,13 +92,23 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   const { id, name } = await created.json();
   assert.equal(name, 'owner/repo · Push · main');
 
-  const body = JSON.stringify({ repository: { full_name: rule.repo }, ref: 'refs/heads/main', deleted: false });
+  const event = { repository: { full_name: rule.repo }, ref: 'refs/heads/main', deleted: false };
+  const body = JSON.stringify({ ...event, installation: { id: 42 } });
   const signed = {
     'Content-Type': 'application/json', 'X-GitHub-Event': 'push', 'X-GitHub-Delivery': 'github-1',
     'X-Hub-Signature-256': 'sha256=' + createHmac('sha256', webhookSecret).update(body).digest('hex'),
   };
   const webhook = (override = {}) => request('/hooks/github', { method: 'POST', body, headers: { ...signed, ...override } });
   assert.equal((await webhook({ 'X-Hub-Signature-256': 'invalid' })).status, 401);
+  for (const installation of [undefined, { id: 43 }]) {
+    const body = JSON.stringify({ ...event, installation });
+    const response = await request('/hooks/github', {
+      method: 'POST', body, headers: {
+        ...signed, 'X-Hub-Signature-256': 'sha256=' + createHmac('sha256', webhookSecret).update(body).digest('hex'),
+      },
+    });
+    assert.deepEqual(await response.json(), { ignored: true });
+  }
   assert.deepEqual(await (await webhook()).json(), { duplicate: false, queued: 1 });
   assert.deepEqual(await (await webhook()).json(), { duplicate: true, queued: 0 });
 

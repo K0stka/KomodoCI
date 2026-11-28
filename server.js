@@ -9,6 +9,11 @@ import { openStore } from './store.js';
 const env = process.env;
 const basicUser = env.DASHBOARD_USERNAME;
 const basicPassword = env.DASHBOARD_PASSWORD;
+const installationIds = env.GITHUB_APP_INSTALLATION_IDS?.split(',').map(id => id.trim()).filter(Boolean);
+if (installationIds?.some(id => !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)))) {
+  throw new Error('GITHUB_APP_INSTALLATION_IDS must contain comma-separated GitHub installation IDs.');
+}
+const trustedInstallations = installationIds && new Set(installationIds.map(Number));
 if (Boolean(basicUser) !== Boolean(basicPassword) || basicUser?.includes(':')) {
   throw new Error('Set both dashboard credentials and use a username without a colon.');
 }
@@ -129,6 +134,9 @@ async function receive(request, response, source) {
   }
   const event = githubEvent(type, payload);
   if (!event) return json(response, 200, { ignored: true });
+  if (github && trustedInstallations && !trustedInstallations.has(payload?.installation?.id)) {
+    return json(response, 200, { ignored: true });
+  }
   const result = store.enqueue(`${source}:${event.repo}:${delivery}`, event);
   json(response, 202, result);
   if (result.queued) void processQueue();

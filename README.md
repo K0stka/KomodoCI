@@ -38,6 +38,8 @@ A GitHub App sends events for all repositories covered by its installation to on
 
 Register the app with read-only repository permissions for **Contents** and **Pull requests**. Subscribe to **Push**, **Pull request**, and **Release**. Point the app webhook at your public HTTPS endpoint and use the same secret as `GITHUB_WEBHOOK_SECRET` in KomodoCI. The webhook receiver handles the app's signed event payloads directly. An app private key is needed only if you add features that call the GitHub API, such as a repository picker.
 
+For a public app, set `GITHUB_APP_INSTALLATION_IDS` to the comma-separated installation IDs you trust. Find each ID at the end of its installed app's **Configure** URL in GitHub. Signed events from other installations are ignored. An explicitly empty value trusts no installations. Leave the variable unset only when you intentionally accept ordinary repository or organization webhooks that carry no installation ID.
+
 With a private KomodoCI instance, the public reverse proxy can forward only `POST /hooks/github` over a private network. Forward the original body and GitHub headers so KomodoCI can verify the signature. Dashboard and API routes stay private.
 
 ## Create mappings
