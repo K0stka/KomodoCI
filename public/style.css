@@ -277,6 +277,14 @@ dialog::backdrop { background: #090b0cd9; }
   .rule-row, .run-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .8rem .9rem; padding: .8rem; }
   .rule-identity { grid-column: 1 / -1; padding-right: 2.7rem; }
   .run-row .rule-identity { padding-right: 0; }
+  .rule-trigger, .rule-destination {
+    grid-column: 1 / -1;
+    grid-template-columns: 6.25rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: .6rem;
+  }
+  .rule-cell .detail-with-icon { line-height: 1.5rem; }
+  .rule-cell .detail-with-icon .icon { margin-top: .25rem; }
   .rule-controls { position: absolute; top: .8rem; right: .35rem; }
   .last-run { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem .65rem; align-items: center; padding-top: .5rem; border-top: 1px solid var(--line); }
   .run-result { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .15rem .65rem; padding-top: .5rem; border-top: 1px solid var(--line); }

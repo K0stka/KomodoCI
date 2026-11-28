@@ -316,15 +316,13 @@ function flowCells(flow) {
   const refLine = element('div', 'detail-with-icon');
   refLine.append(icon(flow.event === 'tag' || flow.event === 'release' ? 'tag' : 'git-branch'),
     element('span', '', flow.ref || 'Any ' + refKind.toLowerCase()));
-  trigger.append(element('span', 'mobile-label', 'Trigger'),
-    element('div', 'cell-value', eventLabels[flow.event]), refLine);
+  trigger.append(element('div', 'cell-value', eventLabels[flow.event]), refLine);
 
   const destination = element('div', 'rule-cell rule-destination');
   const action = actionParts(flow);
   const targetLine = element('div', 'action-name detail-with-icon');
   targetLine.append(icon(actionIcons[flow.action]), element('span', '', action.name));
-  destination.append(element('span', 'mobile-label', 'Action'),
-    element('div', 'cell-value', action.type), targetLine);
+  destination.append(element('div', 'cell-value', action.type), targetLine);
   return [identity, trigger, destination];
 }
 
