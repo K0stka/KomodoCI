@@ -171,8 +171,7 @@ const server = createServer(async (request, response) => {
       throw new HttpError(401, 'Dashboard credentials required.');
     }
 
-    const asset = staticFiles.get(pathname) ||
-      (['/mappings/new', '/mappings/edit'].includes(pathname) ? staticFiles.get('/') : null);
+    const asset = staticFiles.get(pathname);
     if (method === 'GET' && asset) {
       const [file, type] = asset;
       const body = await readFile(new URL(file, import.meta.url));

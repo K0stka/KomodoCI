@@ -84,6 +84,7 @@ h3 { font-size: 1rem; }
 .rule-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto auto; }
 .rule-destination { display: grid; gap: .12rem; font-size: .92rem; }
 .cell-label { color: var(--muted); font-size: .75rem; }
+.last-run { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; color: var(--muted); font-size: .8rem; margin-top: .4rem; }
 .mono, code { color: #4e5267; font: .82rem/1.5 ui-monospace, monospace; }
 .rule-controls { display: flex; flex-wrap: wrap; gap: .35rem; }
 .rule-controls button { padding: .35rem .55rem; font-size: .82rem; }

@@ -96,7 +96,7 @@ function badge(label, tone) {
   return element('span', `badge ${tone}`, label);
 }
 
-function renderRules(rules) {
+function renderRules(rules, runs) {
   const list = byId('rule-list');
   const enabled = rules.filter((rule) => rule.enabled).length;
   byId('rule-summary').textContent = `${rules.length} total · ${enabled} enabled`;
@@ -111,6 +111,12 @@ function renderRules(rules) {
     const row = element('article', 'rule-row');
     const identity = element('div', 'rule-identity');
     identity.append(element('h3', '', rule.name));
+    const latest = runs.find(run => run.ruleId === rule.id);
+    if (latest) {
+      const result = element('div', 'last-run');
+      result.append(element('span', '', 'Last run'), runBadge(latest.status));
+      identity.append(result);
+    }
 
     const destination = element('div', 'rule-destination');
     destination.append(
@@ -172,7 +178,7 @@ function renderRuns(runs) {
     const row = element('article', 'run-row');
     const body = element('div', 'run-body');
     const context = [run.repo, eventLabels[run.event] ?? run.event, run.ref].filter(Boolean);
-    const destination = [actionLabels[run.action] ?? run.action, run.target].filter(Boolean);
+    const destination = [actionLabels[run.action] ?? run.action, run.targetLabel || run.target].filter(Boolean);
     body.append(
       element('h3', '', run.name || 'GitHub event'),
       element('p', 'mono', context.join(' · ')),
@@ -199,7 +205,7 @@ function setWorking(value) {
 
 async function loadState() {
   const state = await request('/api/state');
-  renderRules(state.rules);
+  renderRules(state.rules, state.runs);
   renderRuns(state.runs);
   stateLoaded = true;
 }
@@ -287,7 +293,7 @@ function loadRepositories() {
       value: name,
       label: name,
       defaultBranch,
-    }));
+    })).sort((a, b) => a.label.localeCompare(b.label));
     const selected = options.find(({ value }) => value.toLowerCase() === selection('repo').toLowerCase());
     fillPicker('repo', 'Choose a repository…', manualLabel, options,
       selected && !manuallyChosen.has('repo') ? ':' + selected.value : preferred,
@@ -364,7 +370,7 @@ function loadTargets() {
   update([], 'Looking up targets…', true);
   const query = new URLSearchParams({ action: fields.action.value });
   return lookup('target', '/api/targets?' + query, ({ targets }) => {
-    update(targets, targets.length ? '' : 'No targets found. Enter a target name or ID manually.');
+    update(targets, targets.length ? '' : 'No targets available. Grant komodoci Execute on the target in Komodo.');
   }, () => update([], 'Target lookup unavailable. Enter a target name or ID manually.'));
 }
 
