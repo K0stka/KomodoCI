@@ -358,7 +358,7 @@ function renderRules(rules) {
       time.title = formatDate(rule.lastRunAt);
       result.append(time);
     } else {
-      result.append(element('span', 'cell-detail', 'Never'));
+      result.append(element('span', '', 'Never'));
     }
 
     const controls = element('details', 'rule-controls');

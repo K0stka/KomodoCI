@@ -119,7 +119,8 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .repo-color-7 { color: #e3a1c5; }
 .rule-identity > .repo-icon { width: 2.5rem; height: 2.5rem; font-size: .85rem; }
 .repo-text { display: grid; min-width: 0; }
-.repo-owner { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; line-height: 1.125rem; }
+.repo-owner, .last-run { font-size: .82rem; }
+.repo-owner { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; line-height: 1.125rem; }
 .rule-identity h2 { font-size: .98rem; font-weight: 650; line-height: 1.375rem; }
 .cell-value { color: var(--muted); font-size: .85rem; line-height: 1.5rem; }
 .detail-with-icon { display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: start; gap: .4rem; font-size: .9rem; }
