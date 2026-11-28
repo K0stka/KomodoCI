@@ -237,58 +237,59 @@ function actionButton(label, title, onClick, className = '', glyph) {
 }
 
 function badge(label, tone) {
-  return element('span', `badge ${tone}`, label);
+  return element('span', `status-text ${tone}`, label);
 }
 
 function renderRules(rules, runs) {
   const list = byId('rule-list');
   const enabled = rules.filter((rule) => rule.enabled).length;
-  byId('rule-summary').textContent = `${rules.length} total · ${enabled} enabled`;
+  const summary = byId('rule-summary');
+  summary.textContent = `${rules.length} ${rules.length === 1 ? 'mapping' : 'mappings'} · ${enabled} enabled`;
+  summary.hidden = !rules.length;
+  byId('mapping-columns').hidden = !rules.length;
   list.replaceChildren();
 
   if (!rules.length) {
-    list.append(element('p', 'empty', 'No mappings yet. Create a mapping to connect a GitHub event to a Komodo action.'));
+    const empty = element('div', 'empty mapping-empty');
+    empty.append(icon('workflow'), element('h2', '', 'No mappings yet'),
+      element('p', '', 'Connect a GitHub event to a Komodo action.'));
+    list.append(empty);
     return;
   }
 
   for (const rule of rules) {
     const row = element('article', 'rule-row');
     const identity = element('header', 'rule-identity');
-    identity.append(element('h2', '', rule.repo), badge(rule.enabled ? 'Enabled' : 'Disabled',
-      rule.enabled ? 'positive' : 'neutral'));
-    const flow = element('div', 'rule-flow');
-    const trigger = element('div', 'flow-node trigger');
-    const triggerLabel = element('span', 'cell-label with-icon', 'GitHub trigger');
-    triggerLabel.prepend(icon('git-branch'));
-    trigger.append(triggerLabel,
-      element('strong', '', eventLabels[rule.event] ?? rule.event));
-    if (rule.ref) trigger.append(element('code', '', rule.ref));
-    const destination = element('div', 'flow-node destination');
-    const destinationLabel = element('span', 'cell-label with-icon', 'Komodo action');
-    destinationLabel.prepend(icon('layers'));
-    destination.append(destinationLabel,
-      element('strong', '', actionLabels[rule.action] ?? rule.action),
-      element('span', 'target-name', rule.targetLabel || rule.target));
-    flow.append(trigger, destination);
+    identity.append(element('h2', '', rule.repo),
+      element('span', 'rule-enabled', rule.enabled ? 'Enabled' : 'Disabled'));
+    const trigger = element('div', 'rule-cell rule-trigger');
+    trigger.append(element('span', 'mobile-label', 'Trigger'),
+      element('span', 'cell-value', eventLabels[rule.event] ?? rule.event),
+      element(rule.ref ? 'code' : 'span', 'cell-detail', rule.ref || 'Any ref'));
+    const destination = element('div', 'rule-cell rule-destination');
+    destination.append(element('span', 'mobile-label', 'Destination'),
+      element('span', 'cell-value', rule.targetLabel || rule.target),
+      element('span', 'cell-detail', actionLabels[rule.action] ?? rule.action));
 
-    const footer = element('footer', 'rule-footer');
+    const result = element('div', 'rule-cell last-run');
+    result.append(element('span', 'mobile-label', 'Last run'));
     const latest = runs.find(run => run.ruleId === rule.id);
-    if (latest) {
-      const result = element('div', 'last-run');
-      result.append(element('span', '', 'Last run'), runBadge(latest.status));
-      footer.append(result);
-    }
+    result.append(latest ? runBadge(latest.status) : element('span', 'cell-detail', 'No runs yet'));
 
-    const controls = element('div', 'rule-controls');
+    const controls = element('details', 'rule-controls');
+    const show = element('summary', 'row-menu-button');
+    show.setAttribute('aria-label', `Actions for ${rule.name}`);
+    show.append(icon('ellipsis'));
+    const menu = element('div', 'row-menu');
     const toggle = rule.enabled ? 'Disable' : 'Enable';
-    controls.append(
+    menu.append(
+      actionButton('Edit', `Edit ${rule.name}`, () => openEditor(rule), '', 'pencil'),
       actionButton(toggle, `${toggle} ${rule.name}`, () => {
         void mutate(rulePath(rule.id), {
           method: 'PUT',
           body: { ...ruleBody(rule), enabled: !rule.enabled },
         }, rule.enabled ? 'Mapping disabled.' : 'Mapping enabled.');
       }),
-      actionButton('Edit', `Edit ${rule.name}`, () => openEditor(rule), '', 'pencil'),
       actionButton('Delete', `Delete ${rule.name}`, () => {
         deletingId = rule.id;
         byId('delete-description').textContent = `“${rule.name}” will stop responding to new events.`;
@@ -296,9 +297,17 @@ function renderRules(rules, runs) {
         deleteDialog.showModal();
       }, 'text-danger', 'trash'),
     );
-
-    footer.append(controls);
-    row.append(identity, flow, footer);
+    menu.addEventListener('click', event => {
+      if (event.target.closest('button')) controls.open = false;
+    });
+    controls.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        controls.open = false;
+        show.focus();
+      }
+    });
+    controls.append(show, menu);
+    row.append(identity, trigger, destination, result, controls);
     list.append(row);
   }
 }
@@ -337,7 +346,7 @@ function renderRuns(runs) {
       element('h2', '', destination.join(' · ') || 'GitHub event'),
       element('p', 'mono', context.join(' · ')),
     );
-    if (run.detail) body.append(element('p', 'run-detail', run.detail));
+    if (run.detail && run.status !== 'succeeded') body.append(element('p', 'run-detail', run.detail));
 
     const meta = element('div', 'run-meta');
     meta.append(runBadge(run.status), element('span', 'run-time', formatDate(run.createdAt)));
@@ -370,6 +379,7 @@ async function refreshState() {
     await loadState();
   } catch (error) {
     if (!stateLoaded) {
+      byId('rule-summary').hidden = false;
       byId('rule-summary').textContent = 'Mappings unavailable';
       byId('run-list').replaceChildren(element('p', 'empty', 'Activity unavailable.'));
     }
@@ -393,6 +403,8 @@ async function mutate(path, options, success, close, errorId = 'notice') {
       // The write succeeded. Clear stale controls until a refresh can reconcile them.
       stateLoaded = false;
       byId('rule-list').replaceChildren();
+      byId('mapping-columns').hidden = true;
+      byId('rule-summary').hidden = false;
       byId('rule-summary').textContent = 'Waiting for mappings to reload…';
       message('notice', `${success} Could not refresh the dashboard: ${error.message}`, true);
     }
@@ -551,7 +563,8 @@ function showStep(index) {
 }
 
 function openEditor(rule) {
-  editorOpener = document.activeElement;
+  const active = document.activeElement;
+  editorOpener = active?.closest('.rule-controls')?.querySelector('summary') || active;
   editingId = rule?.id ?? null;
   existingRule = rule;
   reviewedRule = null;
@@ -610,6 +623,11 @@ window.addEventListener('hashchange', () => {
   showDashboardSection();
   if (!editor.hidden || !stateLoaded) return;
   void refreshState();
+});
+document.addEventListener('click', event => {
+  for (const menu of byId('rule-list').querySelectorAll('.rule-controls[open]')) {
+    if (!menu.contains(event.target)) menu.open = false;
+  }
 });
 showDashboardSection();
 addRule.addEventListener('click', () => openEditor());

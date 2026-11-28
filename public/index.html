@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111416">
+  <meta name="theme-color" content="#101011">
   <title>KomodoCI · Dashboard</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
@@ -24,15 +24,21 @@
 
     <section id="mappings" aria-labelledby="mappings-title">
       <header class="section-heading">
-        <div><h1 id="mappings-title">Mappings</h1><p id="rule-summary">Loading mappings…</p></div>
+        <h1 id="mappings-title">Mappings</h1>
         <button type="button" class="primary with-icon" id="add-rule" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg>New mapping</button>
       </header>
-      <div id="rule-list" class="rule-list"></div>
+      <p id="rule-summary" class="list-summary" role="status">Loading mappings…</p>
+      <div class="list-frame">
+        <div class="list-head" id="mapping-columns" aria-hidden="true" hidden>
+          <span>Repository</span><span>Trigger</span><span>Destination</span><span>Last run</span><span></span>
+        </div>
+        <div id="rule-list" class="rule-list"></div>
+      </div>
     </section>
 
     <section id="activity" aria-labelledby="activity-title" hidden>
       <header class="section-heading"><h1 id="activity-title">Activity</h1></header>
-      <div id="run-list" class="run-list"><p class="empty">Loading activity…</p></div>
+      <div id="run-list" class="run-list list-frame"><p class="empty">Loading activity…</p></div>
     </section>
   </main>
 
@@ -46,8 +52,7 @@
     </ol>
     <form id="rule-form" class="panel wizard-panel" novalidate>
       <section class="wizard-step" aria-labelledby="trigger-title">
-        <h2 id="trigger-title" tabindex="-1">Trigger</h2>
-        <p>Choose the GitHub event that starts this mapping.</p>
+        <h2 id="trigger-title" tabindex="-1">When should it run?</h2>
         <div class="fields">
           <div class="picker-field"><label id="repo-options-label" for="repo-options">Repository</label>
             <select id="repo-options" aria-describedby="repo-hint"></select>
@@ -77,8 +82,7 @@
         </div>
       </section>
       <section class="wizard-step" aria-labelledby="destination-title" hidden>
-        <h2 id="destination-title" tabindex="-1">Destination</h2>
-        <p>Choose what Komodo runs when the trigger matches.</p>
+        <h2 id="destination-title" tabindex="-1">What should Komodo do?</h2>
         <div class="fields">
           <div class="picker-field"><label id="action-options-label" for="action-options">Komodo action</label>
             <select id="action-options" name="action">
@@ -100,7 +104,6 @@
       </section>
       <section class="wizard-step" aria-labelledby="review-title" hidden>
         <h2 id="review-title" tabindex="-1">Review</h2>
-        <p>Confirm the trigger and destination before saving.</p>
         <div class="review">
           <section><h3>GitHub trigger</h3><dl id="review-trigger"></dl></section>
           <section><h3>Komodo destination</h3><dl id="review-destination"></dl></section>
