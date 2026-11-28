@@ -93,9 +93,32 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .rule-row:hover { background: #19191b; }
 .rule-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .rule-identity, .rule-cell { display: grid; min-width: 0; gap: .25rem; align-content: start; }
+.rule-identity, .run-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .65rem; }
+.repo-title { display: grid; min-width: 0; gap: .25rem; }
+.repo-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: .43rem;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  font: 650 .7rem "Geist Mono", monospace;
+  line-height: 1;
+}
+.repo-color-0 { color: #aebedb; }
+.repo-color-1 { color: #e4a89b; }
+.repo-color-2 { color: #ebc483; }
+.repo-color-3 { color: #a2cf95; }
+.repo-color-4 { color: #80cfc1; }
+.repo-color-5 { color: #96b9f4; }
+.repo-color-6 { color: #bba4f2; }
+.repo-color-7 { color: #e3a1c5; }
 .rule-identity h2 { font-size: .98rem; font-weight: 650; }
 .rule-enabled { color: var(--muted); font-size: .8rem; }
 .cell-value { font-size: .9rem; font-weight: 560; }
+.cell-value.with-icon { justify-content: start; align-items: start; }
+.cell-value .icon { margin-top: .11rem; color: var(--muted); }
 .cell-detail, .mono, code { color: var(--muted); font-size: .83rem; }
 .mono, code { font-family: "Geist Mono", ui-monospace, monospace; }
 .mobile-label { display: none; }
@@ -150,9 +173,12 @@ label { min-width: 0; font-size: .9rem; font-weight: 650; }
 .dropdown { position: relative; margin-top: .35rem; }
 .dropdown-trigger { display: flex; align-items: center; justify-content: space-between; gap: .55rem; margin: 0; font-weight: 500; text-align: left; }
 .dropdown-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-choice { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.picker-choice .repo-icon { width: 1.35rem; height: 1.35rem; border-radius: .32rem; font-size: .59rem; }
+.picker-choice .icon { color: var(--muted); }
 .dropdown-trigger .icon { color: var(--muted); transition: transform 130ms ease; }
 .dropdown-trigger[aria-expanded="true"] { border-color: var(--focus); }
-.dropdown-trigger[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.dropdown-trigger[aria-expanded="true"] > .icon { transform: rotate(180deg); }
 .dropdown-popup {
   position: absolute;
   z-index: 5;

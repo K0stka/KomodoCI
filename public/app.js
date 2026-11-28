@@ -15,6 +15,8 @@ const actionLabels = {
   RunAction: 'Run action',
   RunBuild: 'Run build',
 };
+const eventIcons = { push: 'git-branch', merge: 'git-merge', tag: 'tag', release: 'package' };
+const actionIcons = { DeployStack: 'layers', RunProcedure: 'workflow', RunAction: 'zap', RunBuild: 'package' };
 const refHints = {
   push: 'Match a branch name, for example main or feature/*.',
   tag: 'Match a tag name, for example v*.',
@@ -60,12 +62,36 @@ function icon(name) {
   return svg;
 }
 
+function repositoryIcon(repository) {
+  const name = repository.split('/').at(-1);
+  const words = name.match(/[a-z0-9]+/gi) || [];
+  const first = words[0];
+  if (!first) return icon('book-open');
+  const second = first.slice(1).match(/[0-9]/)?.[0] ||
+    (words.length > 1 ? words.at(-1)[0] : first.at(-1));
+  let hash = 0;
+  for (const char of repository.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  const stamp = element('span', `repo-icon repo-color-${(hash >>> 0) % 8}`, (first[0] + second).toUpperCase());
+  stamp.setAttribute('aria-hidden', 'true');
+  return stamp;
+}
+
+function pickerIcon(select, option) {
+  const selected = option?.value || '';
+  if (select === pickers.repo) {
+    return selected.startsWith(':') ? repositoryIcon(selected.slice(1)) : icon('book-open');
+  }
+  if (select === pickers.ref || select === fields.event) return icon(eventIcons[select === fields.event ? selected : fields.event.value] || 'git-branch');
+  return icon(actionIcons[select === fields.action ? selected : fields.action.value] || 'layers');
+}
+
 // Dropdown and Floating Label interaction patterns from interior.dev.
 function enhancePicker(select, searchable) {
   const id = select.id;
   const scope = element('div', 'dropdown');
   const trigger = element('button', 'dropdown-trigger');
   const value = element('span', 'dropdown-value');
+  const triggerContent = element('span', 'picker-choice');
   const popup = element('div', 'dropdown-popup');
   const list = element('div', 'dropdown-list');
   const filter = searchable ? element('input', 'dropdown-search') : null;
@@ -97,7 +123,7 @@ function enhancePicker(select, searchable) {
   }
   popup.append(list);
   popup.hidden = true;
-  trigger.append(value, icon('chevron-down'));
+  trigger.append(triggerContent, icon('chevron-down'));
   scope.append(trigger, popup);
   select.hidden = true;
   byId(id + '-label').htmlFor = trigger.id;
@@ -106,7 +132,9 @@ function enhancePicker(select, searchable) {
   let active = -1;
 
   function sync() {
-    value.textContent = select.selectedOptions[0]?.textContent || 'Choose an option…';
+    const selected = select.selectedOptions[0];
+    value.textContent = selected?.textContent || 'Choose an option…';
+    triggerContent.replaceChildren(pickerIcon(select, selected), value);
     if (!popup.hidden) render();
   }
 
@@ -128,7 +156,9 @@ function enhancePicker(select, searchable) {
       row.id = id + '-option-' + index;
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', String(option.selected));
-      row.append(element('span', '', option.text));
+      const choice = element('span', 'picker-choice');
+      choice.append(pickerIcon(select, option), element('span', '', option.text));
+      row.append(choice);
       if (option.selected) row.append(icon('check'));
       row.addEventListener('mousedown', event => event.preventDefault());
       row.addEventListener('click', () => choose(index));
@@ -260,15 +290,21 @@ function renderRules(rules, runs) {
   for (const rule of rules) {
     const row = element('article', 'rule-row');
     const identity = element('header', 'rule-identity');
-    identity.append(element('h2', '', rule.repo),
+    const title = element('div', 'repo-title');
+    title.append(element('h2', '', rule.repo),
       element('span', 'rule-enabled', rule.enabled ? 'Enabled' : 'Disabled'));
+    identity.append(repositoryIcon(rule.repo), title);
     const trigger = element('div', 'rule-cell rule-trigger');
+    const triggerValue = element('span', 'cell-value with-icon', eventLabels[rule.event] ?? rule.event);
+    triggerValue.prepend(icon(eventIcons[rule.event]));
     trigger.append(element('span', 'mobile-label', 'Trigger'),
-      element('span', 'cell-value', eventLabels[rule.event] ?? rule.event),
+      triggerValue,
       element(rule.ref ? 'code' : 'span', 'cell-detail', rule.ref || 'Any ref'));
     const destination = element('div', 'rule-cell rule-destination');
+    const destinationValue = element('span', 'cell-value with-icon', rule.targetLabel || rule.target);
+    destinationValue.prepend(icon(actionIcons[rule.action]));
     destination.append(element('span', 'mobile-label', 'Destination'),
-      element('span', 'cell-value', rule.targetLabel || rule.target),
+      destinationValue,
       element('span', 'cell-detail', actionLabels[rule.action] ?? rule.action));
 
     const result = element('div', 'rule-cell last-run');
@@ -289,7 +325,7 @@ function renderRules(rules, runs) {
           method: 'PUT',
           body: { ...ruleBody(rule), enabled: !rule.enabled },
         }, rule.enabled ? 'Mapping disabled.' : 'Mapping enabled.');
-      }),
+      }, '', rule.enabled ? 'circle-pause' : 'circle-play'),
       actionButton('Delete', `Delete ${rule.name}`, () => {
         deletingId = rule.id;
         byId('delete-description').textContent = `“${rule.name}” will stop responding to new events.`;
@@ -339,6 +375,7 @@ function renderRuns(runs) {
     (Date.parse(second.createdAt) || 0) - (Date.parse(first.createdAt) || 0));
   for (const run of recent) {
     const row = element('article', 'run-row');
+    const identity = element('div', 'run-identity');
     const body = element('div', 'run-body');
     const context = [run.repo, eventLabels[run.event] ?? run.event, run.ref].filter(Boolean);
     const destination = [actionLabels[run.action] ?? run.action, run.targetLabel || run.target].filter(Boolean);
@@ -350,7 +387,8 @@ function renderRuns(runs) {
 
     const meta = element('div', 'run-meta');
     meta.append(runBadge(run.status), element('span', 'run-time', formatDate(run.createdAt)));
-    row.append(body, meta);
+    identity.append(repositoryIcon(run.repo), body);
+    row.append(identity, meta);
     list.append(row);
   }
 }
