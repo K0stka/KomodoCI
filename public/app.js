@@ -28,6 +28,11 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
   timeStyle: 'short',
 });
+const relativeTimeFormat = new Intl.RelativeTimeFormat(undefined, { style: 'short' });
+const relativeTimeUnits = [
+  ['year', 365 * 86400], ['month', 30 * 86400], ['day', 86400],
+  ['hour', 3600], ['minute', 60],
+];
 
 let editingId = null;
 let deletingId = null;
@@ -326,7 +331,7 @@ function flowCells(flow) {
   return [identity, trigger, destination];
 }
 
-function renderRules(rules, runs) {
+function renderRules(rules) {
   const list = byId('rule-list');
   byId('mapping-columns').hidden = !rules.length;
   list.replaceChildren();
@@ -344,8 +349,14 @@ function renderRules(rules, runs) {
     if (!rule.enabled) row.setAttribute('aria-label', 'Disabled flow');
     const result = element('div', 'rule-cell last-run');
     result.append(element('span', 'mobile-label', 'Last run'));
-    const latest = runs.find(run => run.ruleId === rule.id);
-    result.append(latest ? runBadge(latest.status) : element('span', 'cell-detail', 'No runs yet'));
+    if (rule.lastRunAt) {
+      const time = element('time', '', formatRunAge(rule.lastRunAt));
+      time.dateTime = rule.lastRunAt;
+      time.title = formatDate(rule.lastRunAt);
+      result.append(time);
+    } else {
+      result.append(element('span', 'cell-detail', 'Never'));
+    }
 
     const controls = element('details', 'rule-controls');
     const show = element('summary', 'row-menu-button');
@@ -380,6 +391,12 @@ function renderRules(rules, runs) {
     row.append(...flowCells(rule), result, controls);
     list.append(row);
   }
+}
+
+function formatRunAge(value) {
+  const seconds = (Date.now() - Date.parse(value)) / 1000;
+  const unit = relativeTimeUnits.find(([, size]) => seconds >= size);
+  return unit ? relativeTimeFormat.format(-Math.floor(seconds / unit[1]), unit[0]) : 'Just now';
 }
 
 function formatDate(value) {
@@ -431,7 +448,7 @@ function setWorking(value) {
 
 async function loadState() {
   const state = await request('/api/state');
-  renderRules(state.rules, state.runs);
+  renderRules(state.rules);
   renderRuns(state.runs);
   stateLoaded = true;
 }

@@ -37,8 +37,13 @@ export function openStore(filename) {
   db.exec('CREATE INDEX IF NOT EXISTS runs_by_rule ON runs(ruleId)');
 
   return {
-    rules: () => statement('SELECT * FROM rules ORDER BY id DESC').all()
-      .map(rule => ({ ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled) })),
+    rules: () => statement(`SELECT rules.*, (
+      SELECT runs.createdAt FROM runs WHERE runs.ruleId = rules.id ORDER BY runs.id DESC LIMIT 1
+    ) AS lastRunAt FROM rules ORDER BY rules.id DESC`).all()
+      .map(rule => ({
+        ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled),
+        lastRunAt: rule.lastRunAt === null ? null : new Date(rule.lastRunAt).toISOString(),
+      })),
     runs: () => statement('SELECT id,ruleId,name,repo,event,ref,action,target,targetLabel,status,detail,createdAt FROM runs ORDER BY id DESC LIMIT 50')
       .all().map(run => ({ ...run, createdAt: new Date(run.createdAt).toISOString() })),
     repositories: () => statement('SELECT name,defaultBranch FROM github_repositories ORDER BY name').all(),
