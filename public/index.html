@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101118">
+  <title>KomodoCI · Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell header-content">
+      <a class="brand" href="/" aria-label="KomodoCI dashboard">
+        <span class="mark" aria-hidden="true">K</span>KomodoCI
+      </a>
+      <nav aria-label="Dashboard sections">
+        <a href="#mappings">Mappings</a>
+        <a href="#activity">Activity</a>
+        <a href="#setup">Setup</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Automation dashboard</h1>
+        <p>Connect GitHub events to Komodo operations.</p>
+      </div>
+      <button type="button" class="primary" id="add-rule" disabled>+ New mapping</button>
+    </section>
+
+    <p id="notice" role="status" hidden></p>
+
+    <div class="overview" aria-label="Configuration status">
+      <div class="tile"><span>Komodo</span><strong id="komodo-status">Checking…</strong></div>
+      <div class="tile"><span>GitHub webhooks</span><strong id="webhooks-status">Checking…</strong></div>
+      <div class="tile"><span>GitHub Actions</span><strong id="actions-status">Checking…</strong></div>
+    </div>
+
+    <section id="mappings" class="panel" aria-labelledby="mappings-title">
+      <div class="section-heading">
+        <div><h2 id="mappings-title">Mappings</h2><p id="rule-summary">Loading mappings…</p></div>
+        <button type="button" id="refresh">Refresh</button>
+      </div>
+      <div id="rule-list"></div>
+    </section>
+
+    <section id="activity" class="panel" aria-labelledby="activity-title">
+      <div class="section-heading">
+        <div><h2 id="activity-title">Recent activity</h2><p>Events received and their Komodo results.</p></div>
+      </div>
+      <div id="run-list"><p class="empty">Loading activity…</p></div>
+    </section>
+
+    <section id="setup" class="panel" aria-labelledby="setup-title">
+      <div class="section-heading">
+        <div><h2 id="setup-title">Setup</h2><p>Use these paths on your KomodoCI host.</p></div>
+      </div>
+      <dl class="endpoints">
+        <div><dt>GitHub webhook</dt><dd><code>POST /hooks/github</code></dd></div>
+        <div><dt>GitHub Actions workflow</dt><dd><code>POST /hooks/actions</code></dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="rule-form">
+      <header class="dialog-heading">
+        <h2 id="editor-title">New mapping</h2>
+        <button id="close-editor" type="button" aria-label="Close editor">×</button>
+      </header>
+      <div class="fields">
+        <label class="wide">Mapping name<input name="name" required autofocus placeholder="Production deploy"></label>
+        <label class="wide">Repository<input name="repo" required placeholder="owner/repository"></label>
+        <label>Event
+          <select name="event">
+            <option value="push">Push</option>
+            <option value="tag">Tag</option>
+            <option value="release">Release</option>
+            <option value="merge">Merge</option>
+          </select>
+        </label>
+        <label id="ref-field">Ref glob <span class="optional">(optional)</span>
+          <input name="ref" aria-describedby="event-hint">
+        </label>
+        <p class="field-hint wide" id="event-hint"></p>
+        <label class="wide">Komodo action
+          <select name="action">
+            <option value="DeployStack">Deploy stack</option>
+            <option value="RunProcedure">Run procedure</option>
+            <option value="RunAction">Run action</option>
+            <option value="RunBuild">Run build</option>
+          </select>
+        </label>
+        <label class="wide" id="target-options-field" hidden>Discovered targets
+          <select id="target-options"></select>
+        </label>
+        <label class="wide">Target name or ID
+          <input name="target" required aria-describedby="target-hint">
+        </label>
+        <p class="field-hint wide" id="target-hint" role="status"></p>
+        <label class="check wide"><input name="enabled" type="checkbox" checked> Mapping enabled</label>
+      </div>
+      <p id="form-error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button type="button" id="cancel-editor">Cancel</button>
+        <button type="submit" class="primary" id="save-rule">Save mapping</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form id="delete-form">
+      <h2 id="delete-title">Delete mapping?</h2>
+      <p id="delete-description"></p>
+      <p id="delete-error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button type="button" id="cancel-delete" autofocus>Cancel</button>
+        <button type="submit" class="danger" id="confirm-delete">Delete mapping</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
