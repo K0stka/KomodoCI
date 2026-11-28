@@ -33,6 +33,9 @@ const relativeTimeUnits = [
   ['year', 365 * 86400], ['month', 30 * 86400], ['day', 86400],
   ['hour', 3600], ['minute', 60],
 ];
+let renderedRules = null;
+let renderedRuns = null;
+let stateRequest = 0;
 
 let editingId = null;
 let deletingId = null;
@@ -446,15 +449,38 @@ function setWorking(value) {
   }
 }
 
-async function loadState() {
+async function loadState({ background = false } = {}) {
+  const requestId = ++stateRequest;
   const state = await request('/api/state');
-  renderRules(state.rules);
-  renderRuns(state.runs);
+  if (requestId !== stateRequest || (background && working)) return;
+  const rules = JSON.stringify(state.rules);
+  if (!stateLoaded || rules !== renderedRules) {
+    renderRules(state.rules);
+    renderedRules = rules;
+  } else {
+    for (const time of byId('rule-list').querySelectorAll('.last-run time')) {
+      const age = formatRunAge(time.dateTime);
+      if (time.textContent !== age) time.textContent = age;
+    }
+  }
+  const runs = JSON.stringify(state.runs);
+  if (!stateLoaded || runs !== renderedRuns) {
+    renderRuns(state.runs);
+    renderedRuns = runs;
+  }
   stateLoaded = true;
 }
 
 async function refreshState({ silent = false } = {}) {
   if (working) return;
+  if (silent && stateLoaded) {
+    try {
+      await loadState({ background: true });
+    } catch {
+      // Keep the current dashboard visible until the next refresh.
+    }
+    return;
+  }
   setWorking(true);
   try {
     await loadState();

@@ -2,12 +2,12 @@
   font-family: Geist;
   src: url("/fonts/geist.woff2") format("woff2");
   font-weight: 100 900;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Geist Mono";
   src: url("/fonts/geist-mono.woff2") format("woff2");
-  font-display: swap;
+  font-display: optional;
 }
 
 :root {
@@ -126,7 +126,7 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .detail-with-icon .icon { margin-top: .18em; color: var(--muted); }
 .cell-detail { color: var(--muted); font-size: .83rem; }
 .mobile-label { display: none; }
-.last-run { align-self: center; line-height: 1.5rem; }
+.last-run { align-self: center; color: var(--muted); line-height: 1.5rem; }
 .rule-row.is-disabled { color: #98989f; }
 .rule-row.is-disabled .repo-icon, .rule-row.is-disabled .status-text { color: #98989f; }
 .rule-row.is-disabled .status-text::before { background: #777780; }
