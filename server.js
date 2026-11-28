@@ -31,6 +31,7 @@ store.recover();
 const staticFiles = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['public/app.js', 'text/javascript; charset=utf-8']],
+  ['/icons.svg', ['public/icons.svg', 'image/svg+xml']],
   ['/style.css', ['public/style.css', 'text/css; charset=utf-8']],
   ['/assets/icon.svg', ['assets/icon.svg', 'image/svg+xml']],
 ]);

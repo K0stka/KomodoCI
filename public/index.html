@@ -11,14 +11,11 @@
 <body>
   <header class="topbar">
     <div class="shell header-content">
-      <a class="brand" href="/" aria-label="KomodoCI dashboard">
-        <span class="mark" aria-hidden="true"><img src="/assets/icon.svg" width="24" height="24" alt=""></span>KomodoCI
-      </a>
+      <a class="brand" href="/" aria-label="KomodoCI dashboard">KomodoCI</a>
       <nav id="dashboard-nav" aria-label="Dashboard sections">
-        <a href="#mappings" aria-current="page">Mappings</a>
-        <a href="#activity">Activity</a>
+        <a href="#mappings" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#workflow"></use></svg>Mappings</a>
+        <a href="#activity"><svg class="icon" aria-hidden="true"><use href="/icons.svg#activity"></use></svg>Activity</a>
       </nav>
-      <button type="button" id="refresh" class="quiet">Refresh</button>
     </div>
   </header>
 
@@ -28,7 +25,7 @@
     <section id="mappings" aria-labelledby="mappings-title">
       <header class="section-heading">
         <div><h1 id="mappings-title">Mappings</h1><p id="rule-summary">Loading mappings…</p></div>
-        <button type="button" class="primary" id="add-rule" disabled>+ New mapping</button>
+        <button type="button" class="primary with-icon" id="add-rule" disabled><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg>New mapping</button>
       </header>
       <div id="rule-list" class="rule-list"></div>
     </section>
@@ -52,26 +49,28 @@
         <h2 id="trigger-title" tabindex="-1">Trigger</h2>
         <p>Choose the GitHub event that starts this mapping.</p>
         <div class="fields">
-          <label>Repository
+          <div class="picker-field"><label id="repo-options-label" for="repo-options">Repository</label>
             <select id="repo-options" aria-describedby="repo-hint"></select>
-          </label>
-          <label id="repo-manual" hidden>Repository name
-            <input name="repo" placeholder="owner/repository" maxlength="200" aria-describedby="repo-hint">
+          </div>
+          <label id="repo-manual" class="floating-field" hidden>
+            <input name="repo" placeholder=" " maxlength="200" aria-describedby="repo-hint" autocapitalize="none" spellcheck="false">
+            <span>Repository name</span>
           </label>
           <p class="field-hint" id="repo-hint" role="status" hidden></p>
-          <label>Event
-            <select name="event">
+          <div class="picker-field"><label id="event-options-label" for="event-options">Event</label>
+            <select id="event-options" name="event">
               <option value="push">Push</option>
               <option value="merge">Merge</option>
               <option value="tag">Tag</option>
               <option value="release">Release</option>
             </select>
-          </label>
-          <label><span id="ref-label">Branch</span>
+          </div>
+          <div class="picker-field"><label id="ref-options-label" for="ref-options"><span id="ref-label">Branch</span></label>
             <select id="ref-options" aria-describedby="event-hint ref-hint"></select>
-          </label>
-          <label id="ref-manual" hidden>Ref pattern
-            <input name="ref" maxlength="1024" aria-describedby="event-hint ref-hint">
+          </div>
+          <label id="ref-manual" class="floating-field" hidden>
+            <input name="ref" placeholder=" " maxlength="200" aria-describedby="event-hint ref-hint" autocapitalize="none" spellcheck="false">
+            <span>Ref pattern</span>
           </label>
           <p class="field-hint" id="event-hint"></p>
           <p class="field-hint" id="ref-hint" role="status" hidden></p>
@@ -81,19 +80,20 @@
         <h2 id="destination-title" tabindex="-1">Destination</h2>
         <p>Choose what Komodo runs when the trigger matches.</p>
         <div class="fields">
-          <label>Komodo action
-            <select name="action">
+          <div class="picker-field"><label id="action-options-label" for="action-options">Komodo action</label>
+            <select id="action-options" name="action">
               <option value="DeployStack">Deploy stack</option>
               <option value="RunProcedure">Run procedure</option>
               <option value="RunAction">Run action</option>
               <option value="RunBuild">Run build</option>
             </select>
-          </label>
-          <label>Target
+          </div>
+          <div class="picker-field"><label id="target-options-label" for="target-options">Target</label>
             <select id="target-options" aria-describedby="target-hint"></select>
-          </label>
-          <label id="target-manual" hidden>Target name or ID
-            <input name="target" maxlength="200" aria-describedby="target-hint">
+          </div>
+          <label id="target-manual" class="floating-field" hidden>
+            <input name="target" placeholder=" " maxlength="200" aria-describedby="target-hint" autocapitalize="none" spellcheck="false">
+            <span>Target name or ID</span>
           </label>
           <p class="field-hint" id="target-hint" role="status" hidden></p>
         </div>
@@ -105,7 +105,7 @@
           <section><h3>GitHub trigger</h3><dl id="review-trigger"></dl></section>
           <section><h3>Komodo destination</h3><dl id="review-destination"></dl></section>
         </div>
-        <label class="check"><input name="enabled" type="checkbox" checked> Mapping enabled</label>
+        <label class="check"><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Mapping enabled</label>
       </section>
       <p id="form-error" role="alert" hidden></p>
       <footer class="wizard-actions">
