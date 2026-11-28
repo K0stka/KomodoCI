@@ -112,11 +112,13 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .repo-color-5 { color: #96b9f4; }
 .repo-color-6 { color: #bba4f2; }
 .repo-color-7 { color: #e3a1c5; }
-.rule-identity > .repo-icon { width: 1.5rem; height: 1.5rem; }
-.rule-identity h2 { font-size: .98rem; font-weight: 650; line-height: 1.35; }
-.cell-value { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .4rem; font-size: .9rem; font-weight: 560; line-height: 1.5rem; }
-.cell-value .icon { margin-top: .25rem; color: var(--muted); }
-.rule-trigger > .cell-detail, .action-name { margin-inline-start: 1.4rem; }
+.rule-identity > .repo-icon { width: 2.5rem; height: 2.5rem; font-size: .85rem; }
+.repo-text { display: grid; min-width: 0; }
+.repo-owner { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; line-height: 1.125rem; }
+.rule-identity h2 { font-size: .98rem; font-weight: 650; line-height: 1.375rem; }
+.cell-value { font-size: .9rem; font-weight: 560; line-height: 1.5rem; }
+.detail-with-icon { display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: start; gap: .4rem; }
+.detail-with-icon .icon { margin-top: .18em; color: var(--muted); }
 .action-name, .run-action-name { font-size: .9rem; }
 .cell-detail, .mono, code { color: var(--muted); font-size: .83rem; }
 .mono, code { font-family: "Geist Mono", ui-monospace, monospace; }

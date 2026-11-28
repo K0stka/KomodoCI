@@ -308,19 +308,25 @@ function renderRules(rules, runs) {
     const row = element('article', rule.enabled ? 'rule-row' : 'rule-row is-disabled');
     if (!rule.enabled) row.setAttribute('aria-label', 'Disabled mapping');
     const identity = element('header', 'rule-identity');
-    identity.append(repositoryIcon(rule.repo), element('h2', '', rule.repo));
+    const [owner, repoName] = rule.repo.split('/');
+    const repoText = element('div', 'repo-text');
+    const ownerLabel = element('span', 'repo-owner', owner);
+    ownerLabel.title = owner;
+    repoText.append(ownerLabel, element('h2', '', repoName));
+    identity.append(repositoryIcon(rule.repo), repoText);
     const trigger = element('div', 'rule-cell rule-trigger');
-    const triggerValue = element('div', 'cell-value');
-    triggerValue.append(icon(eventIcons[rule.event]), element('span', '', eventLabels[rule.event]));
+    const refKind = refKinds[rule.event];
+    const refLine = element('div', 'cell-detail detail-with-icon');
+    refLine.append(icon(rule.event === 'tag' || rule.event === 'release' ? 'tag' : 'git-branch'),
+      element(rule.ref ? 'code' : 'span', '', rule.ref || 'Any ' + refKind.toLowerCase()));
     trigger.append(element('span', 'mobile-label', 'Trigger'),
-      triggerValue,
-      element(rule.ref ? 'code' : 'span', 'cell-detail', rule.ref || 'Any ' + refKinds[rule.event].toLowerCase()));
+      element('div', 'cell-value', eventLabels[rule.event]), refLine);
     const destination = element('div', 'rule-cell rule-destination');
     const action = actionParts(rule);
-    const destinationValue = element('div', 'cell-value');
-    destinationValue.append(icon(actionIcons[rule.action]), element('span', '', action.type));
-    destination.append(element('span', 'mobile-label', 'Action'), destinationValue,
-      element('span', 'action-name', action.name));
+    const targetLine = element('div', 'action-name detail-with-icon');
+    targetLine.append(icon(actionIcons[rule.action]), element('span', '', action.name));
+    destination.append(element('span', 'mobile-label', 'Action'),
+      element('div', 'cell-value', action.type), targetLine);
 
     const result = element('div', 'rule-cell last-run');
     result.append(element('span', 'mobile-label', 'Last run'));
