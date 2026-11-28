@@ -92,7 +92,10 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   const { id, name } = await created.json();
   assert.equal(name, 'owner/repo · Push · main');
 
-  const event = { repository: { full_name: rule.repo }, ref: 'refs/heads/main', deleted: false };
+  const event = {
+    repository: { id: 1234, full_name: rule.repo, default_branch: 'default' },
+    ref: 'refs/heads/main', deleted: false,
+  };
   const body = JSON.stringify({ ...event, installation: { id: 42 } });
   const signed = {
     'Content-Type': 'application/json', 'X-GitHub-Event': 'push', 'X-GitHub-Delivery': 'github-1',
@@ -111,6 +114,12 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   }
   assert.deepEqual(await (await webhook()).json(), { duplicate: false, queued: 1 });
   assert.deepEqual(await (await webhook()).json(), { duplicate: true, queued: 0 });
+  assert.deepEqual(await (await request('/api/repositories', { headers: auth })).json(), {
+    repositories: [{ name: 'Owner/Repo', defaultBranch: 'default' }], source: 'observed',
+  });
+  assert.deepEqual(await (await request('/api/refs?repo=owner%2Frepo&event=merge', { headers: auth })).json(), {
+    refs: ['default', 'main'], source: 'observed',
+  });
 
   const workflow = repo => request('/hooks/actions', {
     method: 'POST', body, headers: {

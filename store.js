@@ -18,19 +18,47 @@ export function openStore(filename) {
       detail TEXT NOT NULL DEFAULT '', createdAt INTEGER NOT NULL, updateId TEXT
     );
     CREATE INDEX IF NOT EXISTS pending_runs ON runs(status,id);
+    CREATE TABLE IF NOT EXISTS github_repositories (
+      name TEXT PRIMARY KEY COLLATE NOCASE, defaultBranch TEXT
+    );
+    CREATE TABLE IF NOT EXISTS github_refs (
+      repo TEXT NOT NULL COLLATE NOCASE, kind TEXT NOT NULL, ref TEXT NOT NULL,
+      PRIMARY KEY (repo, kind, ref)
+    );
   `);
   const statement = sql => db.prepare(sql);
+  const hasColumn = (table, name) => statement(`PRAGMA table_info(${table})`).all()
+    .some(column => column.name === name);
+  for (const table of ['rules', 'runs']) {
+    if (!hasColumn(table, 'targetLabel')) db.exec(`ALTER TABLE ${table} ADD COLUMN targetLabel TEXT NOT NULL DEFAULT ''`);
+  }
+  if (!hasColumn('runs', 'ruleId')) db.exec('ALTER TABLE runs ADD COLUMN ruleId INTEGER');
+  db.exec('CREATE INDEX IF NOT EXISTS runs_by_rule ON runs(ruleId)');
 
   return {
     rules: () => statement('SELECT * FROM rules ORDER BY id DESC').all()
       .map(rule => ({ ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled) })),
-    runs: () => statement('SELECT id,name,repo,event,ref,action,target,status,detail,createdAt FROM runs ORDER BY id DESC LIMIT 50')
+    runs: () => statement('SELECT id,ruleId,name,repo,event,ref,action,target,targetLabel,status,detail,createdAt FROM runs ORDER BY id DESC LIMIT 50')
       .all().map(run => ({ ...run, createdAt: new Date(run.createdAt).toISOString() })),
+    repositories: () => statement('SELECT name,defaultBranch FROM github_repositories ORDER BY name').all(),
+    refs: (repo, kind) => statement('SELECT ref FROM github_refs WHERE repo=? AND kind=? ORDER BY ref')
+      .all(repo, kind).map(row => row.ref),
+    observeRepository(name, defaultBranch, kind, ref) {
+      statement(`INSERT INTO github_repositories (name,defaultBranch) VALUES (?,?)
+        ON CONFLICT(name) DO UPDATE SET name=excluded.name,
+          defaultBranch=COALESCE(excluded.defaultBranch,github_repositories.defaultBranch)`).run(name, defaultBranch);
+      if (kind === 'branches' && defaultBranch) {
+        statement('INSERT OR IGNORE INTO github_refs (repo,kind,ref) VALUES (?,?,?)').run(name, kind, defaultBranch);
+      }
+      statement('INSERT OR IGNORE INTO github_refs (repo,kind,ref) VALUES (?,?,?)').run(name, kind, ref);
+    },
     saveRule(rule, id) {
-      const fields = [rule.name, rule.repo, rule.event, rule.ref, rule.action, rule.target, Number(rule.enabled)];
-      if (id) return statement('UPDATE rules SET name=?,repo=?,event=?,ref=?,action=?,target=?,enabled=? WHERE id=?')
+      const fields = [rule.name, rule.repo, rule.event, rule.ref, rule.action, rule.target, rule.targetLabel, Number(rule.enabled)];
+      if (id) return statement('UPDATE rules SET name=?,repo=?,event=?,ref=?,action=?,target=?,targetLabel=?,enabled=? WHERE id=?')
         .run(...fields, id).changes ? id : null;
-      return statement('INSERT INTO rules (name,repo,event,ref,action,target,enabled) VALUES (?,?,?,?,?,?,?)')
+      return statement(`INSERT INTO rules (id,name,repo,event,ref,action,target,targetLabel,enabled)
+        VALUES (MAX(COALESCE((SELECT MAX(id) FROM rules),0), COALESCE((SELECT MAX(ruleId) FROM runs),0))+1,
+          ?,?,?,?,?,?,?,?)`)
         .run(...fields).lastInsertRowid;
     },
     deleteRule: id => statement('DELETE FROM rules WHERE id=?').run(id).changes,
@@ -42,11 +70,11 @@ export function openStore(filename) {
         if (fresh) {
           const rules = statement('SELECT * FROM rules WHERE repo=? AND event=? AND enabled=1 ORDER BY id')
             .all(event.repo, event.event);
-          const insert = statement(`INSERT INTO runs (name,repo,event,ref,action,target,status,createdAt)
-            VALUES (?,?,?,?,?,?,'queued',?)`);
+          const insert = statement(`INSERT INTO runs (ruleId,name,repo,event,ref,action,target,targetLabel,status,createdAt)
+            VALUES (?,?,?,?,?,?,?,?,'queued',?)`);
           for (const rule of rules) {
             if (!matchesRef(rule.ref, event.ref)) continue;
-            insert.run(mappingName(rule), rule.repo, rule.event, event.ref, rule.action, rule.target, Date.now());
+            insert.run(rule.id, mappingName(rule), rule.repo, rule.event, event.ref, rule.action, rule.target, rule.targetLabel, Date.now());
             queued++;
           }
         }

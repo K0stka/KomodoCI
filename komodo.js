@@ -52,7 +52,11 @@ export function komodoClient({ url, key, secret }) {
       if (!Array.isArray(resources)) throw new Error('Komodo returned an invalid resource list.');
       return resources
         .filter(resource => typeof resource?.name === 'string')
-        .map(resource => ({ id: resource.id?.$oid ?? resource.id ?? resource.name, name: resource.name }));
+        .map(resource => ({
+          id: resource.id?.$oid ?? resource.id ?? resource.name,
+          name: resource.name,
+          server: resource.info?.server_name || undefined,
+        }));
     },
     async execute(run, saveUpdateId) {
       let updateId = run.updateId;

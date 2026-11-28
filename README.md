@@ -40,6 +40,8 @@ Register the app with read-only repository permissions for **Contents** and **Pu
 
 For a public app, set `GITHUB_APP_INSTALLATION_IDS` to the comma-separated installation IDs you trust. Find each ID at the end of its installed app's **Configure** URL in GitHub. Signed events from other installations are ignored. An explicitly empty value trusts no installations. Leave the variable unset only when you intentionally accept ordinary repository or organization webhooks that carry no installation ID.
 
+To populate the mapping wizard with all available repositories and refs, set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY_BASE64` in addition to the trusted installation IDs. Generate the key on the app's **General** settings page and encode the downloaded PEM as a single line, for example with `base64 -w 0 < app.private-key.pem` on Linux. Store the encoded key as a deployment secret. KomodoCI uses it server-side to mint short-lived read-only installation tokens. Without API credentials, the wizard offers repositories and refs from verified events it has seen and supports manual entry.
+
 With a private KomodoCI instance, the public reverse proxy can forward only `POST /hooks/github` over a private network. Forward the original body and GitHub headers so KomodoCI can verify the signature. Dashboard and API routes stay private.
 
 ## Create mappings

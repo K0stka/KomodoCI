@@ -1,7 +1,7 @@
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production DB_PATH=/data/komodoci.sqlite
-COPY package.json server.js store.js events.js komodo.js repo-token.js ./
+COPY package.json server.js store.js events.js github.js komodo.js repo-token.js ./
 COPY public ./public
 COPY assets ./assets
 RUN mkdir /data && chown node:node /data

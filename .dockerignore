@@ -3,6 +3,7 @@
 !server.js
 !store.js
 !events.js
+!github.js
 !komodo.js
 !repo-token.js
 !public/

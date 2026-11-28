@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { dirname } from 'node:path';
 import { events, githubEvent, mappingName, repoToken, validRepo } from './events.js';
 import { komodoClient, operations } from './komodo.js';
+import { githubCatalog } from './github.js';
 import { openStore } from './store.js';
 
 const env = process.env;
@@ -14,6 +15,10 @@ if (installationIds?.some(id => !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(
   throw new Error('GITHUB_APP_INSTALLATION_IDS must contain comma-separated GitHub installation IDs.');
 }
 const trustedInstallations = installationIds && new Set(installationIds.map(Number));
+const catalog = githubCatalog({
+  appId: env.GITHUB_APP_ID, privateKey: env.GITHUB_APP_PRIVATE_KEY_BASE64, installations: trustedInstallations,
+});
+const refKind = event => event === 'push' || event === 'merge' ? 'branches' : 'tags';
 if (Boolean(basicUser) !== Boolean(basicPassword) || basicUser?.includes(':')) {
   throw new Error('Set both dashboard credentials and use a username without a colon.');
 }
@@ -79,11 +84,12 @@ function ruleFrom(body) {
   const ref = field('ref', 200, true);
   const action = field('action', 30);
   const target = field('target', 200);
+  const targetLabel = field('targetLabel', 200, true);
   if (!validRepo.test(repo)) throw new HttpError(400, 'Enter a repository as owner/repository.');
   if (!events.has(event) || !operations.has(action) || typeof body.enabled !== 'boolean') {
     throw new HttpError(400, 'Invalid event, Komodo action, or enabled setting.');
   }
-  const rule = { repo, event, ref, action, target, enabled: body.enabled };
+  const rule = { repo, event, ref, action, target, targetLabel, enabled: body.enabled };
   return { ...rule, name: mappingName(rule) };
 }
 
@@ -137,6 +143,12 @@ async function receive(request, response, source) {
   if (github && trustedInstallations && !trustedInstallations.has(payload?.installation?.id)) {
     return json(response, 200, { ignored: true });
   }
+  const repository = payload.repository;
+  if (github && Number.isSafeInteger(repository.id) && repository.id > 0) {
+    const defaultBranch = typeof repository.default_branch === 'string' && repository.default_branch.length <= 1024
+      ? repository.default_branch : null;
+    store.observeRepository(repository.full_name, defaultBranch, refKind(event.event), event.ref);
+  }
   const result = store.enqueue(`${source}:${event.repo}:${delivery}`, event);
   json(response, 202, result);
   if (result.queued) void processQueue();
@@ -159,8 +171,10 @@ const server = createServer(async (request, response) => {
       throw new HttpError(401, 'Dashboard credentials required.');
     }
 
-    if (method === 'GET' && staticFiles.has(pathname)) {
-      const [file, type] = staticFiles.get(pathname);
+    const asset = staticFiles.get(pathname) ||
+      (['/mappings/new', '/mappings/edit'].includes(pathname) ? staticFiles.get('/') : null);
+    if (method === 'GET' && asset) {
+      const [file, type] = asset;
       const body = await readFile(new URL(file, import.meta.url));
       response.writeHead(200, { 'Content-Type': type });
       return response.end(body);
@@ -179,6 +193,33 @@ const server = createServer(async (request, response) => {
       } catch (error) {
         throw new HttpError(502, error.message);
       }
+    }
+    if (method === 'GET' && pathname === '/api/repositories') {
+      if (catalog) {
+        try {
+          const repositories = await catalog.repositories();
+          return json(response, 200, { repositories, source: 'github' });
+        } catch {
+          // Previously verified webhooks provide a fallback during API outages.
+        }
+      }
+      return json(response, 200, { repositories: store.repositories(), source: 'observed' });
+    }
+    if (method === 'GET' && pathname === '/api/refs') {
+      const repo = searchParams.get('repo')?.toLowerCase();
+      const event = searchParams.get('event');
+      if (!repo || repo.length > 200 || !validRepo.test(repo) || !events.has(event)) {
+        throw new HttpError(400, 'Select a repository and event.');
+      }
+      const kind = refKind(event);
+      if (catalog) {
+        try {
+          return json(response, 200, { refs: await catalog.refs(repo, kind), source: 'github' });
+        } catch {
+          // Previously verified webhooks provide a fallback during API outages.
+        }
+      }
+      return json(response, 200, { refs: store.refs(repo, kind), source: 'observed' });
     }
 
     const id = Number(/^\/api\/rules\/([1-9]\d*)$/.exec(pathname)?.[1]);
