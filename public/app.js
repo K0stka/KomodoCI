@@ -302,6 +302,32 @@ function badge(label, tone) {
   return element('span', `status-text ${tone}`, label);
 }
 
+function flowCells(flow) {
+  const identity = element('header', 'rule-identity');
+  const [owner, repoName] = flow.repo.split('/');
+  const repoText = element('div', 'repo-text');
+  const ownerLabel = element('span', 'repo-owner', owner);
+  ownerLabel.title = owner;
+  repoText.append(ownerLabel, element('h2', '', repoName));
+  identity.append(repositoryIcon(flow.repo), repoText);
+
+  const trigger = element('div', 'rule-cell rule-trigger');
+  const refKind = refKinds[flow.event];
+  const refLine = element('div', 'detail-with-icon');
+  refLine.append(icon(flow.event === 'tag' || flow.event === 'release' ? 'tag' : 'git-branch'),
+    element('span', '', flow.ref || 'Any ' + refKind.toLowerCase()));
+  trigger.append(element('span', 'mobile-label', 'Trigger'),
+    element('div', 'cell-value', eventLabels[flow.event]), refLine);
+
+  const destination = element('div', 'rule-cell rule-destination');
+  const action = actionParts(flow);
+  const targetLine = element('div', 'action-name detail-with-icon');
+  targetLine.append(icon(actionIcons[flow.action]), element('span', '', action.name));
+  destination.append(element('span', 'mobile-label', 'Action'),
+    element('div', 'cell-value', action.type), targetLine);
+  return [identity, trigger, destination];
+}
+
 function renderRules(rules, runs) {
   const list = byId('rule-list');
   byId('mapping-columns').hidden = !rules.length;
@@ -318,27 +344,6 @@ function renderRules(rules, runs) {
   for (const rule of rules) {
     const row = element('article', rule.enabled ? 'rule-row' : 'rule-row is-disabled');
     if (!rule.enabled) row.setAttribute('aria-label', 'Disabled flow');
-    const identity = element('header', 'rule-identity');
-    const [owner, repoName] = rule.repo.split('/');
-    const repoText = element('div', 'repo-text');
-    const ownerLabel = element('span', 'repo-owner', owner);
-    ownerLabel.title = owner;
-    repoText.append(ownerLabel, element('h2', '', repoName));
-    identity.append(repositoryIcon(rule.repo), repoText);
-    const trigger = element('div', 'rule-cell rule-trigger');
-    const refKind = refKinds[rule.event];
-    const refLine = element('div', 'detail-with-icon');
-    refLine.append(icon(rule.event === 'tag' || rule.event === 'release' ? 'tag' : 'git-branch'),
-      element('span', '', rule.ref || 'Any ' + refKind.toLowerCase()));
-    trigger.append(element('span', 'mobile-label', 'Trigger'),
-      element('div', 'cell-value', eventLabels[rule.event]), refLine);
-    const destination = element('div', 'rule-cell rule-destination');
-    const action = actionParts(rule);
-    const targetLine = element('div', 'action-name detail-with-icon');
-    targetLine.append(icon(actionIcons[rule.action]), element('span', '', action.name));
-    destination.append(element('span', 'mobile-label', 'Action'),
-      element('div', 'cell-value', action.type), targetLine);
-
     const result = element('div', 'rule-cell last-run');
     result.append(element('span', 'mobile-label', 'Last run'));
     const latest = runs.find(run => run.ruleId === rule.id);
@@ -374,7 +379,7 @@ function renderRules(rules, runs) {
       }
     });
     controls.append(show, menu);
-    row.append(identity, trigger, destination, result, controls);
+    row.append(...flowCells(rule), result, controls);
     list.append(row);
   }
 }
@@ -396,6 +401,7 @@ function runBadge(status) {
 
 function renderRuns(runs) {
   const list = byId('run-list');
+  byId('run-columns').hidden = !runs.length;
   list.replaceChildren();
   if (!runs.length) {
     list.append(element('p', 'empty', 'Activity will appear here after events are processed.'));
@@ -406,17 +412,12 @@ function renderRuns(runs) {
     (Date.parse(second.createdAt) || 0) - (Date.parse(first.createdAt) || 0));
   for (const run of recent) {
     const row = element('article', 'run-row');
-    const body = element('div', 'run-body');
-    const context = element('p', 'run-context');
-    context.append(repositoryIcon(run.repo), element('span', 'mono', run.repo),
-      element('span', 'run-source', [eventLabels[run.event], run.ref].filter(Boolean).join(' · ')));
-    const action = actionParts(run);
-    body.append(element('p', 'run-action-type', action.type), element('h2', '', action.name), context);
-    if (run.detail && run.status !== 'succeeded') body.append(element('p', 'run-detail', run.detail));
-
-    const meta = element('div', 'run-meta');
-    meta.append(runBadge(run.status), element('span', 'run-time', formatDate(run.createdAt)));
-    row.append(body, meta);
+    const result = element('div', 'rule-cell run-result');
+    const timestamp = element('time', 'run-time', formatDate(run.createdAt));
+    if (run.createdAt) timestamp.dateTime = run.createdAt;
+    result.append(element('span', 'mobile-label', 'Result'), runBadge(run.status), timestamp);
+    row.append(...flowCells(run), result);
+    if (run.detail && run.status !== 'succeeded') row.append(element('p', 'run-detail', run.detail));
     list.append(row);
   }
 }

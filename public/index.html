@@ -37,7 +37,12 @@
 
     <section id="activity" aria-labelledby="activity-title" hidden>
       <header class="section-heading"><h1 id="activity-title">Activity</h1></header>
-      <div id="run-list" class="run-list list-frame"><p class="empty">Loading activity…</p></div>
+      <div class="list-frame">
+        <div class="list-head activity-columns" id="run-columns" aria-hidden="true" hidden>
+          <span>Repository</span><span>Trigger</span><span>Action</span><span>Result</span>
+        </div>
+        <div id="run-list"><p class="empty">Loading activity…</p></div>
+      </div>
     </section>
   </main>
 
