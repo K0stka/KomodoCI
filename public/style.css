@@ -128,6 +128,21 @@ main { padding-block: clamp(1.75rem, 5vw, 4.15rem) 3rem; min-width: 0; }
 .cell-detail { color: var(--muted); font-size: .83rem; }
 .mobile-label { display: none; }
 .last-run { align-self: center; color: var(--muted); line-height: 1.5rem; }
+.last-run-summary { display: inline-flex; align-items: center; gap: .45rem; }
+.last-run-status { width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: currentColor; }
+.last-run-status[data-status="succeeded"] { color: var(--green); }
+.last-run-status[data-status="failed"] { color: var(--red); }
+.last-run-status:is([data-status="queued"], [data-status="running"]) {
+  color: #efad61;
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+}
+.last-run-status[data-status="running"] { animation: last-run-spin .85s linear infinite; }
+@keyframes last-run-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .last-run-status[data-status="running"] { animation: none; }
+}
 .rule-row.is-disabled { color: #98989f; }
 .rule-row.is-disabled .repo-icon, .rule-row.is-disabled .status-text { color: #98989f; }
 .rule-row.is-disabled .status-text::before { background: #777780; }

@@ -353,10 +353,17 @@ function renderRules(rules) {
     const result = element('div', 'rule-cell last-run');
     result.append(element('span', 'mobile-label', 'Last run'));
     if (rule.lastRunAt) {
+      const status = rule.lastRunStatus || 'unknown';
+      const summary = element('span', 'last-run-summary');
+      const indicator = element('span', 'last-run-status');
+      indicator.dataset.status = status;
+      indicator.setAttribute('role', 'img');
+      indicator.setAttribute('aria-label', status);
+      summary.title = `${status[0].toUpperCase()}${status.slice(1)} · ${formatDate(rule.lastRunAt)}`;
       const time = element('time', '', formatRunAge(rule.lastRunAt));
       time.dateTime = rule.lastRunAt;
-      time.title = formatDate(rule.lastRunAt);
-      result.append(time);
+      summary.append(indicator, time);
+      result.append(summary);
     } else {
       result.append(element('span', '', 'Never'));
     }

@@ -37,9 +37,10 @@ export function openStore(filename) {
   db.exec('CREATE INDEX IF NOT EXISTS runs_by_rule ON runs(ruleId)');
 
   return {
-    rules: () => statement(`SELECT rules.*, (
-      SELECT runs.createdAt FROM runs WHERE runs.ruleId = rules.id ORDER BY runs.id DESC LIMIT 1
-    ) AS lastRunAt FROM rules ORDER BY rules.id DESC`).all()
+    rules: () => statement(`SELECT rules.*, latest.createdAt AS lastRunAt, latest.status AS lastRunStatus
+      FROM rules LEFT JOIN runs AS latest ON latest.id = (
+        SELECT id FROM runs WHERE ruleId = rules.id ORDER BY id DESC LIMIT 1
+      ) ORDER BY rules.id DESC`).all()
       .map(rule => ({
         ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled),
         lastRunAt: rule.lastRunAt === null ? null : new Date(rule.lastRunAt).toISOString(),
