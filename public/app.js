@@ -18,7 +18,7 @@ const actionLabels = {
 const refHints = {
   push: 'Match a branch name, for example main or feature/*.',
   tag: 'Match a tag name, for example v*.',
-  release: 'Triggers when a GitHub release is published.',
+  release: 'Match the published release’s tag, for example v*.',
   merge: 'Match the pull request’s base branch, for example main.',
 };
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -113,7 +113,7 @@ function renderRules(rules) {
       element('span', 'cell-label', 'Trigger'),
       element('span', '', eventLabels[rule.event] ?? rule.event),
     );
-    if (rule.ref && rule.event !== 'release') trigger.append(element('code', '', rule.ref));
+    if (rule.ref) trigger.append(element('code', '', rule.ref));
 
     const destination = element('div', 'rule-destination');
     destination.append(
@@ -255,7 +255,6 @@ async function mutate(path, options, success, dialog, errorId = 'notice') {
 }
 
 function updateRef() {
-  byId('ref-field').hidden = fields.event.value === 'release';
   byId('event-hint').textContent = refHints[fields.event.value];
 }
 
@@ -335,7 +334,6 @@ form.addEventListener('submit', (event) => {
   const body = Object.fromEntries(new FormData(form));
   for (const key of ['name', 'repo', 'target', 'ref']) body[key] = body[key].trim();
   body.enabled = fields.enabled.checked;
-  if (body.event === 'release') body.ref = '';
   if (!body.name || !body.repo || !body.target) {
     message('form-error', 'Enter a mapping name, repository, and target.', true);
     return;

@@ -2,4 +2,57 @@
 
 # KomodoCI
 
-Created in [T3 Code](https://t3.codes).
+KomodoCI maps GitHub events to actions on a Komodo Core. The dashboard manages mappings and shows the last 50 runs, including their Komodo result. One Core can manage stacks across multiple servers. Choose the stack managed by that Core and Komodo handles the server selection.
+
+## Run with Docker
+
+1. Copy `.env.example` to `.env`. Set `KOMODO_URL` to a Core URL reachable **from the container**. The example container hostname requires both services to share a Docker network. A reachable internal DNS name works too.
+2. Set `KOMODO_API_KEY` and `KOMODO_API_SECRET` from a Komodo service user with access to the resources you want to list and execute.
+3. Configure one of the GitHub delivery methods below, then run `docker compose up -d --build`.
+4. Open `http://localhost:8080`. Compose publishes on loopback by default. For direct intranet access, set `BIND_ADDRESS` to the host's private interface address, or leave the loopback binding and use an intranet reverse proxy.
+
+The Compose volume stores mappings, queued runs, delivery IDs, and activity in SQLite. Run one replica with this volume. Keep the `.env` file outside version control and back up the volume to preserve your mappings.
+
+## Private server with GitHub Actions
+
+Use this mode for trusted repositories. GitHub schedules the workflow on a self-hosted runner that connects out to GitHub and can access the private KomodoCI address. Use a dedicated runner on a separate host or VM with a restricted runner group or repository scope. For public repositories, use signed webhooks below.
+
+1. Set `ACTIONS_SECRET` in `.env` to a generated random master secret. `openssl rand -hex 32` generates one.
+2. Register a self-hosted Linux runner with the custom label `komodoci` and access to KomodoCI. The runner needs Bash and curl.
+3. Copy [the example workflow](examples/komodoci.yml) into the target repository at `.github/workflows/komodoci.yml`. It forwards event metadata without checking out code.
+4. Set the repository Actions variable `KOMODOCI_URL` to the base URL the runner can reach. With Node.js 24 and the local `.env` file, run `node --env-file=.env repo-token.js OWNER/REPO`. Store its output as the repository Actions secret `KOMODOCI_TOKEN`. Keep the master secret on the KomodoCI side.
+
+## Public HTTPS endpoint with GitHub webhooks
+
+If you run KomodoCI on a VPS, the VPS needs a private route to the Komodo Core API. Leave the Docker port on loopback and route your HTTPS reverse proxy to it. Set both `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD` to protect the dashboard and its API with HTTP Basic authentication. Webhook requests authenticate with their signature.
+
+1. Set `GITHUB_WEBHOOK_SECRET` to a random secret.
+2. In the GitHub repository or organization webhook settings, set the payload URL to `https://YOUR-HOST/hooks/github`, content type to `application/json`, and secret to the configured value.
+3. Subscribe to **Pushes** for branch and tag pushes, **Pull requests** for merges, and **Releases** for published releases. Select the events your mappings use.
+
+Choose one delivery path per repository. Using both paths for the same event can run the same mapping twice.
+
+## Create mappings
+
+Choose **New mapping** and enter the repository as `owner/repository`. Select the event, an optional ref glob, and the Komodo action and target. The dashboard looks up available targets and also accepts names or IDs.
+
+| Event | When it runs | Example ref |
+| --- | --- | --- |
+| Push | A branch receives a push. A push containing several commits fires once. | `main` |
+| Tag | A tag ref is pushed. | `v*` |
+| Release | A GitHub release is published. | `v*` |
+| Merge | A pull request is merged into its base branch. | `main` |
+
+A blank filter matches any ref for that event. `*` matches zero or more characters and `?` matches one. Deleted refs are ignored. A merge can generate both a merge event and a branch push, so configure only the trigger you want for that deployment.
+
+Available actions are **Deploy stack**, **Run procedure**, **Run action**, and **Run build**. Komodo uses the chosen target's configuration for the source branch, image, and server. The filter controls when to execute the action.
+
+The worker records which runs Komodo reports as successful or failed. If a restart or connection failure leaves the outcome uncertain, check the target's update history in Komodo. KomodoCI does not automatically repeat an execution request with an uncertain result.
+
+## Development
+
+Run `npm test` with Node.js 24. The test suite uses a temporary SQLite database and a mock Komodo API. To run the app directly, copy the example environment file, set your values, and run `node --env-file=.env server.js`.
+
+- [Komodo API and clients](https://komo.do/docs/ecosystem/api)
+- [GitHub self-hosted runners](https://docs.github.com/en/actions/reference/runners/self-hosted-runners)
+- [GitHub webhook delivery](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks)

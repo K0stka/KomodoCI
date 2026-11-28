@@ -1,0 +1,36 @@
+name: Notify KomodoCI
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  release:
+    types: [published]
+  pull_request_target:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged == true
+    runs-on: [self-hosted, linux, komodoci]
+    steps:
+      - name: Forward GitHub event
+        shell: bash
+        env:
+          KOMODOCI_URL: ${{ vars.KOMODOCI_URL }}
+          KOMODOCI_TOKEN: ${{ secrets.KOMODOCI_TOKEN }}
+          DELIVERY_ID: ${{ github.run_id }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request_target) event=pull_request ;;
+            *) event="$GITHUB_EVENT_NAME" ;;
+          esac
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            --header "Authorization: Bearer $KOMODOCI_TOKEN" \
+            --header "Content-Type: application/json" \
+            --header "X-GitHub-Event: $event" \
+            --header "X-Actions-Delivery: $DELIVERY_ID" \
+            --data-binary "@$GITHUB_EVENT_PATH" \
+            "${KOMODOCI_URL%/}/hooks/actions"
