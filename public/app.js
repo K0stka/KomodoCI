@@ -9,6 +9,7 @@ const addRule = byId('add-rule');
 const dropdowns = new Map();
 
 const eventLabels = { push: 'Push', tag: 'Tag', release: 'Release', merge: 'Merge' };
+const refKinds = { push: 'Branch', merge: 'Base branch', tag: 'Tag', release: 'Release tag' };
 const actionLabels = {
   DeployStack: 'Deploy stack',
   RunProcedure: 'Run procedure',
@@ -290,19 +291,16 @@ function renderRules(rules, runs) {
   for (const rule of rules) {
     const row = element('article', 'rule-row');
     const identity = element('header', 'rule-identity');
-    const title = element('div', 'repo-title');
-    title.append(element('h2', '', rule.repo),
-      element('span', 'rule-enabled', rule.enabled ? 'Enabled' : 'Disabled'));
-    identity.append(repositoryIcon(rule.repo), title);
+    identity.append(repositoryIcon(rule.repo), element('h2', '', rule.repo));
     const trigger = element('div', 'rule-cell rule-trigger');
-    const triggerValue = element('span', 'cell-value with-icon', eventLabels[rule.event] ?? rule.event);
-    triggerValue.prepend(icon(eventIcons[rule.event]));
+    const triggerValue = element('div', 'cell-value');
+    triggerValue.append(icon(eventIcons[rule.event]), element('span', '', eventLabels[rule.event]));
     trigger.append(element('span', 'mobile-label', 'Trigger'),
       triggerValue,
-      element(rule.ref ? 'code' : 'span', 'cell-detail', rule.ref || 'Any ref'));
+      element(rule.ref ? 'code' : 'span', 'cell-detail', rule.ref || 'Any ' + refKinds[rule.event].toLowerCase()));
     const destination = element('div', 'rule-cell rule-destination');
-    const destinationValue = element('span', 'cell-value with-icon', rule.targetLabel || rule.target);
-    destinationValue.prepend(icon(actionIcons[rule.action]));
+    const destinationValue = element('div', 'cell-value');
+    destinationValue.append(icon(actionIcons[rule.action]), element('span', '', rule.targetLabel || rule.target));
     destination.append(element('span', 'mobile-label', 'Destination'),
       destinationValue,
       element('span', 'cell-detail', actionLabels[rule.action] ?? rule.action));
@@ -344,6 +342,11 @@ function renderRules(rules, runs) {
     });
     controls.append(show, menu);
     row.append(identity, trigger, destination, result, controls);
+    if (!rule.enabled) {
+      const disabled = element('div', 'mapping-disabled with-icon', 'Mapping disabled');
+      disabled.prepend(icon('circle-pause'));
+      row.append(disabled);
+    }
     list.append(row);
   }
 }
@@ -375,20 +378,20 @@ function renderRuns(runs) {
     (Date.parse(second.createdAt) || 0) - (Date.parse(first.createdAt) || 0));
   for (const run of recent) {
     const row = element('article', 'run-row');
-    const identity = element('div', 'run-identity');
     const body = element('div', 'run-body');
-    const context = [run.repo, eventLabels[run.event] ?? run.event, run.ref].filter(Boolean);
+    const context = element('p', 'run-context');
+    context.append(repositoryIcon(run.repo), element('span', 'mono', run.repo),
+      element('span', 'run-source', [eventLabels[run.event], run.ref].filter(Boolean).join(' · ')));
     const destination = [actionLabels[run.action] ?? run.action, run.targetLabel || run.target].filter(Boolean);
     body.append(
       element('h2', '', destination.join(' · ') || 'GitHub event'),
-      element('p', 'mono', context.join(' · ')),
+      context,
     );
     if (run.detail && run.status !== 'succeeded') body.append(element('p', 'run-detail', run.detail));
 
     const meta = element('div', 'run-meta');
     meta.append(runBadge(run.status), element('span', 'run-time', formatDate(run.createdAt)));
-    identity.append(repositoryIcon(run.repo), body);
-    row.append(identity, meta);
+    row.append(body, meta);
     list.append(row);
   }
 }
@@ -518,7 +521,7 @@ function loadRepositories() {
 }
 
 function refKind() {
-  return { push: 'Branch', merge: 'Base branch', tag: 'Tag', release: 'Release tag' }[fields.event.value];
+  return refKinds[fields.event.value];
 }
 
 function loadRefs() {
