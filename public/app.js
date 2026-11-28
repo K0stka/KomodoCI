@@ -306,8 +306,10 @@ function actionButton(label, title, onClick, className = '', glyph) {
   return button;
 }
 
-function badge(label, tone) {
-  return element('span', `status-text ${tone}`, label);
+function runIndicator(status) {
+  const indicator = element('span', 'run-status-indicator');
+  indicator.dataset.status = status;
+  return indicator;
 }
 
 function flowCells(flow) {
@@ -371,8 +373,7 @@ function renderRules(rules) {
       const summary = rule.lastRunUrl
         ? komodoLink('last-run-summary', rule.lastRunUrl)
         : element('span', 'last-run-summary');
-      const indicator = element('span', 'last-run-status');
-      indicator.dataset.status = status;
+      const indicator = runIndicator(status);
       indicator.setAttribute('role', 'img');
       indicator.setAttribute('aria-label', status);
       summary.title = `${status[0].toUpperCase()}${status.slice(1)} · ${formatDate(rule.lastRunAt)}`;
@@ -434,11 +435,11 @@ function formatDate(value) {
 
 function runBadge(status) {
   const label = status || 'unknown';
-  const normalized = label.toLowerCase();
-  let tone = 'neutral';
-  if (['ok', 'success', 'succeeded', 'completed'].includes(normalized)) tone = 'positive';
-  if (['error', 'failed', 'failure'].includes(normalized)) tone = 'negative';
-  return badge(label.replaceAll('_', ' '), tone);
+  const indicator = runIndicator(label.toLowerCase());
+  indicator.setAttribute('aria-hidden', 'true');
+  const badge = element('span', 'status-text', label.replaceAll('_', ' '));
+  badge.prepend(indicator);
+  return badge;
 }
 
 function renderRuns(runs) {
