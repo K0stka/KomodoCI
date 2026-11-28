@@ -92,9 +92,8 @@ function pickerIcon(select, option) {
 function actionParts({ action, target, targetLabel }) {
   const label = targetLabel || target;
   const separator = targetLabel ? label.lastIndexOf(' · ') : -1;
-  const runner = separator >= 0 ? label.slice(separator + 3) : '';
   const name = separator >= 0 ? label.slice(0, separator) : label;
-  return { type: actionLabels[action] + (runner ? ' (' + runner + ')' : '') + ':', name };
+  return { type: actionLabels[action], name };
 }
 
 // Dropdown and Floating Label interaction patterns from interior.dev.
@@ -328,9 +327,9 @@ function renderRules(rules, runs) {
     identity.append(repositoryIcon(rule.repo), repoText);
     const trigger = element('div', 'rule-cell rule-trigger');
     const refKind = refKinds[rule.event];
-    const refLine = element('div', 'cell-detail detail-with-icon');
+    const refLine = element('div', 'detail-with-icon');
     refLine.append(icon(rule.event === 'tag' || rule.event === 'release' ? 'tag' : 'git-branch'),
-      element(rule.ref ? 'code' : 'span', '', rule.ref || 'Any ' + refKind.toLowerCase()));
+      element('span', '', rule.ref || 'Any ' + refKind.toLowerCase()));
     trigger.append(element('span', 'mobile-label', 'Trigger'),
       element('div', 'cell-value', eventLabels[rule.event]), refLine);
     const destination = element('div', 'rule-cell rule-destination');
@@ -412,7 +411,7 @@ function renderRuns(runs) {
     context.append(repositoryIcon(run.repo), element('span', 'mono', run.repo),
       element('span', 'run-source', [eventLabels[run.event], run.ref].filter(Boolean).join(' · ')));
     const action = actionParts(run);
-    body.append(element('h2', '', action.type), element('p', 'run-action-name', action.name), context);
+    body.append(element('p', 'run-action-type', action.type), element('h2', '', action.name), context);
     if (run.detail && run.status !== 'succeeded') body.append(element('p', 'run-detail', run.detail));
 
     const meta = element('div', 'run-meta');
