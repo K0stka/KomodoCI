@@ -36,12 +36,15 @@ const steps = [...form.querySelectorAll('.wizard-step')];
 const progress = [...editor.querySelectorAll('.steps li')];
 const lookups = {};
 const manual = 'manual';
+const manualLabels = {
+  repo: 'Enter repository manually',
+  ref: 'Use a custom pattern',
+  target: 'Enter target manually',
+};
 const validRepo = /^[a-z0-9-]+\/[a-z0-9_.-]+$/i;
 let step = 0;
 let editorOpener;
 let existingRule;
-let reviewedRule;
-const manuallyChosen = new Set();
 let stateLoaded = false;
 let working = false;
 
@@ -86,6 +89,14 @@ function pickerIcon(select, option) {
   return icon(actionIcons[select === fields.action ? selected : fields.action.value] || 'layers');
 }
 
+function actionText({ action, target, targetLabel }) {
+  const label = targetLabel || target;
+  const separator = targetLabel ? label.lastIndexOf(' · ') : -1;
+  const runner = separator >= 0 ? label.slice(separator + 3) : '';
+  const name = separator >= 0 ? label.slice(0, separator) : label;
+  return actionLabels[action] + (runner ? ' (' + runner + ')' : '') + ': ' + name;
+}
+
 // Dropdown and Floating Label interaction patterns from interior.dev.
 function enhancePicker(select, searchable) {
   const id = select.id;
@@ -94,6 +105,9 @@ function enhancePicker(select, searchable) {
   const value = element('span', 'dropdown-value');
   const triggerContent = element('span', 'picker-choice');
   const popup = element('div', 'dropdown-popup');
+  const notice = element('p', 'dropdown-status');
+  notice.setAttribute('role', 'status');
+  notice.hidden = true;
   const list = element('div', 'dropdown-list');
   const filter = searchable ? element('input', 'dropdown-search') : null;
   const keyboard = filter || list;
@@ -122,7 +136,7 @@ function enhancePicker(select, searchable) {
     search.append(icon('search'), filter);
     popup.append(search);
   }
-  popup.append(list);
+  popup.append(notice, list);
   popup.hidden = true;
   trigger.append(triggerContent, icon('chevron-down'));
   scope.append(trigger, popup);
@@ -217,7 +231,13 @@ function enhancePicker(select, searchable) {
   filter?.addEventListener('input', render);
   select.addEventListener('change', sync);
   sync();
-  return { sync, close, trigger };
+  return {
+    sync, close, trigger,
+    setStatus(text) {
+      notice.textContent = text;
+      notice.hidden = !text;
+    },
+  };
 }
 
 function message(id, content, error = false) {
@@ -289,7 +309,8 @@ function renderRules(rules, runs) {
   }
 
   for (const rule of rules) {
-    const row = element('article', 'rule-row');
+    const row = element('article', rule.enabled ? 'rule-row' : 'rule-row is-disabled');
+    if (!rule.enabled) row.setAttribute('aria-label', 'Disabled mapping');
     const identity = element('header', 'rule-identity');
     identity.append(repositoryIcon(rule.repo), element('h2', '', rule.repo));
     const trigger = element('div', 'rule-cell rule-trigger');
@@ -300,10 +321,8 @@ function renderRules(rules, runs) {
       element(rule.ref ? 'code' : 'span', 'cell-detail', rule.ref || 'Any ' + refKinds[rule.event].toLowerCase()));
     const destination = element('div', 'rule-cell rule-destination');
     const destinationValue = element('div', 'cell-value');
-    destinationValue.append(icon(actionIcons[rule.action]), element('span', '', rule.targetLabel || rule.target));
-    destination.append(element('span', 'mobile-label', 'Destination'),
-      destinationValue,
-      element('span', 'cell-detail', actionLabels[rule.action] ?? rule.action));
+    destinationValue.append(icon(actionIcons[rule.action]), element('span', '', actionText(rule)));
+    destination.append(element('span', 'mobile-label', 'Action'), destinationValue);
 
     const result = element('div', 'rule-cell last-run');
     result.append(element('span', 'mobile-label', 'Last run'));
@@ -342,11 +361,6 @@ function renderRules(rules, runs) {
     });
     controls.append(show, menu);
     row.append(identity, trigger, destination, result, controls);
-    if (!rule.enabled) {
-      const disabled = element('div', 'mapping-disabled with-icon', 'Mapping disabled');
-      disabled.prepend(icon('circle-pause'));
-      row.append(disabled);
-    }
     list.append(row);
   }
 }
@@ -382,9 +396,8 @@ function renderRuns(runs) {
     const context = element('p', 'run-context');
     context.append(repositoryIcon(run.repo), element('span', 'mono', run.repo),
       element('span', 'run-source', [eventLabels[run.event], run.ref].filter(Boolean).join(' · ')));
-    const destination = [actionLabels[run.action] ?? run.action, run.targetLabel || run.target].filter(Boolean);
     body.append(
-      element('h2', '', destination.join(' · ') || 'GitHub event'),
+      element('h2', '', actionText(run)),
       context,
     );
     if (run.detail && run.status !== 'succeeded') body.append(element('p', 'run-detail', run.detail));
@@ -464,18 +477,28 @@ function selection(key) {
 function syncManual(key, focus = false) {
   const show = pickers[key].value === manual;
   byId(key + '-manual').hidden = !show;
+  if (key === 'ref') message('pattern-hint', show ? refHints[fields.event.value] : '');
   if (show && focus) fields[key].focus();
 }
 
-function fillPicker(key, placeholder, manualLabel, options, preferred, fallback = '') {
+function fillPicker(key, placeholder, options = [], preferred = pickers[key].value) {
   const picker = pickers[key];
-  picker.replaceChildren(new Option(placeholder, ''),
-    ...options.map(({ value, label }) => new Option(label, ':' + value)),
-    new Option(manualLabel, manual));
-  picker.value = preferred;
-  if (picker.selectedIndex < 0) picker.value = fallback;
+  const previous = picker.selectedOptions[0];
+  const available = options.map(({ value, label, defaultBranch }) => {
+    const option = new Option(label, ':' + value);
+    if (defaultBranch) option.dataset.defaultBranch = defaultBranch;
+    return option;
+  });
+  const selected = available.find(option => key === 'repo'
+    ? option.value.toLowerCase() === preferred.toLowerCase() : option.value === preferred);
+  if (!selected && preferred.startsWith(':')) {
+    available.unshift(new Option(previous?.value === preferred ? previous.text : preferred.slice(1), preferred));
+  }
+  picker.replaceChildren(new Option(placeholder, ''), ...available, new Option(manualLabels[key], manual));
+  picker.value = selected?.value ?? preferred;
+  if (picker.selectedIndex < 0) picker.value = '';
   syncManual(key);
-  dropdowns.get(picker)?.sync();
+  dropdowns.get(picker).sync();
 }
 
 async function lookup(key, path, apply, failed) {
@@ -490,34 +513,18 @@ async function lookup(key, path, apply, failed) {
   }
 }
 
+function pickerStatus(key, text) {
+  dropdowns.get(pickers[key]).setStatus(text);
+}
+
 function loadRepositories() {
-  const manualLabel = 'Enter repository manually';
-  const update = (items, hint, initial = false) => {
-    const picker = pickers.repo;
-    const preferred = picker.value;
-    const options = items.map(({ name, defaultBranch }) => ({
-      value: name,
-      label: name,
-      defaultBranch,
-    })).sort((a, b) => a.label.localeCompare(b.label));
-    const selected = options.find(({ value }) => value.toLowerCase() === selection('repo').toLowerCase());
-    fillPicker('repo', 'Choose a repository…', manualLabel, options,
-      selected && !manuallyChosen.has('repo') ? ':' + selected.value : preferred,
-      items.length || initial ? '' : manual);
-    const defaultBranches = new Map(options.map(({ value, defaultBranch }) => [':' + value, defaultBranch]));
-    for (const option of picker.options) {
-      const branch = defaultBranches.get(option.value);
-      if (branch) option.dataset.defaultBranch = branch;
-    }
-    message('repo-hint', hint);
-    void loadRefs();
-  };
-  update([], 'Looking up repositories…', true);
-  return lookup('repo', '/api/repositories', ({ repositories, source }) => {
-    update(repositories, repositories.length
-      ? (source === 'observed' ? 'Showing repositories seen in GitHub events.' : '')
-      : 'No repositories found. Enter a repository manually.');
-  }, () => update([], 'Repository lookup unavailable. Enter a repository manually.'));
+  pickerStatus('repo', 'Loading repositories…');
+  return lookup('repo', '/api/repositories', ({ repositories }) => {
+    const options = repositories.map(({ name, defaultBranch }) => ({ value: name, label: name, defaultBranch }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    fillPicker('repo', 'Choose a repository…', options);
+    pickerStatus('repo', options.length ? '' : 'No repositories available.');
+  }, () => pickerStatus('repo', 'Repository lookup unavailable.'));
 }
 
 function refKind() {
@@ -526,58 +533,33 @@ function refKind() {
 
 function loadRefs() {
   lookups.ref?.abort();
-  const kind = refKind();
-  byId('ref-label').textContent = kind;
-  byId('event-hint').textContent = refHints[fields.event.value];
   const repo = selection('repo');
-  const defaultBranch = pickers.repo.selectedOptions[0]?.dataset.defaultBranch;
-  const update = (refs, hint) => {
-    const preferred = pickers.ref.value;
-    const options = [...new Set(refs)].map((ref) => ({
-      value: ref,
-      label: ref === defaultBranch ? ref + ' (default)' : ref,
-    }));
-    const current = options.find(({ value }) => value === selection('ref'));
-    const restore = preferred === manual && !manuallyChosen.has('ref') && current;
-    fillPicker('ref', 'Any ' + kind.toLowerCase(), 'Use a custom pattern', options,
-      restore ? ':' + current.value : preferred, fields.ref.value ? manual : '');
-    message('ref-hint', hint);
-  };
   if (!validRepo.test(repo)) {
-    update([], '');
+    pickerStatus('ref', 'Choose a repository to see its refs.');
     return;
   }
-
-  // Keep a previously selected ref while refreshing the list.
-  const current = pickers.ref.value.startsWith(':') ? [selection('ref')] : [];
-  update(current, 'Looking up refs…');
+  pickerStatus('ref', 'Loading refs…');
   const query = new URLSearchParams({ repo: repo.toLowerCase(), event: fields.event.value });
-  return lookup('ref', '/api/refs?' + query, ({ refs, source }) => {
-    update([...refs, ...current], refs.length
-      ? (source === 'observed' ? 'Showing refs seen in GitHub events.' : '')
-      : 'No refs found. Use any ref or enter a custom pattern.');
-  }, () => update(current, 'Ref lookup unavailable. Use any ref or enter a custom pattern.'));
+  return lookup('ref', '/api/refs?' + query, ({ refs }) => {
+    const defaultBranch = pickers.repo.selectedOptions[0]?.dataset.defaultBranch;
+    const options = [...new Set(refs)].map(ref => ({
+      value: ref, label: ref === defaultBranch ? ref + ' (default)' : ref,
+    }));
+    fillPicker('ref', 'Any ' + refKind().toLowerCase(), options);
+    pickerStatus('ref', options.length ? '' : 'No refs available.');
+  }, () => pickerStatus('ref', 'Ref lookup unavailable.'));
 }
 
 function loadTargets() {
-  const picker = pickers.target;
-  const update = (targets, hint, initial = false) => {
-    const value = selection('target');
-    const selected = targets.find(({ id }) => id === value);
-    const options = targets.map(({ id, name, server }) => ({
-      value: id,
-      label: server ? name + ' · ' + server : name,
-    }));
-    fillPicker('target', 'Choose a target…', 'Enter target manually', options,
-      selected && !manuallyChosen.has('target') ? ':' + selected.id : picker.value,
-      targets.length || initial ? '' : manual);
-    message('target-hint', hint);
-  };
-  update([], 'Looking up targets…', true);
+  pickerStatus('target', 'Loading targets…');
   const query = new URLSearchParams({ action: fields.action.value });
   return lookup('target', '/api/targets?' + query, ({ targets }) => {
-    update(targets, targets.length ? '' : 'No targets available. Grant komodoci Execute on the target in Komodo.');
-  }, () => update([], 'Target lookup unavailable. Enter a target name or ID manually.'));
+    const options = targets.map(({ id, name, server }) => ({
+      value: id, label: server ? name + ' · ' + server : name,
+    }));
+    fillPicker('target', 'Choose a target…', options);
+    pickerStatus('target', options.length ? '' : 'No targets available. Check the Komodo permissions.');
+  }, () => pickerStatus('target', 'Target lookup unavailable.'));
 }
 
 function targetLabel() {
@@ -590,14 +572,15 @@ function targetLabel() {
 function showStep(index) {
   for (const dropdown of dropdowns.values()) dropdown.close();
   step = index;
-  steps.forEach((section, position) => { section.hidden = position !== index; });
+  steps.forEach((section, position) => { section.hidden = editingId === null && position !== index; });
   progress.forEach((item, position) => {
     item.classList.toggle('complete', position < index);
     if (position === index) item.setAttribute('aria-current', 'step');
     else item.removeAttribute('aria-current');
   });
-  byId('back-editor').hidden = index === 0;
-  byId('save-rule').textContent = index === 2 ? 'Save mapping' : 'Continue';
+  byId('creation-steps').hidden = editingId !== null;
+  byId('back-editor').hidden = editingId !== null || index === 0;
+  byId('save-rule').textContent = editingId !== null || index === 1 ? 'Save mapping' : 'Continue';
   message('form-error', '');
   steps[index].querySelector('h2').focus();
   window.scrollTo(0, 0);
@@ -608,8 +591,7 @@ function openEditor(rule) {
   editorOpener = active?.closest('.rule-controls')?.querySelector('summary') || active;
   editingId = rule?.id ?? null;
   existingRule = rule;
-  reviewedRule = null;
-  manuallyChosen.clear();
+  editor.classList.toggle('is-edit', Boolean(rule));
   form.reset();
   fields.repo.value = rule?.repo ?? '';
   fields.ref.value = rule?.ref ?? '';
@@ -619,15 +601,21 @@ function openEditor(rule) {
   fields.enabled.checked = rule?.enabled ?? true;
   dropdowns.get(fields.event).sync();
   dropdowns.get(fields.action).sync();
-  for (const key of Object.keys(pickers)) {
-    fillPicker(key, '', '', [], fields[key].value ? manual : '');
-  }
+  const seed = (key, placeholder, value, label = value) => {
+    fillPicker(key, placeholder, value ? [{ value, label }] : [], value ? ':' + value : '');
+  };
+  seed('repo', 'Choose a repository…', fields.repo.value);
+  byId('ref-label').textContent = refKind();
+  seed('ref', 'Any ' + refKind().toLowerCase(), fields.ref.value);
+  seed('target', 'Choose a target…', fields.target.value, rule?.targetLabel || fields.target.value);
   byId('editor-title').textContent = rule ? 'Edit mapping' : 'New mapping';
   byId('dashboard').hidden = true;
   byId('dashboard-nav').hidden = true;
   editor.hidden = false;
   showStep(0);
   void loadRepositories();
+  void loadRefs();
+  void loadTargets();
 }
 
 function closeEditor() {
@@ -644,12 +632,7 @@ function validate(field, content) {
   (pickers[field].value === manual ? fields[field] : dropdowns.get(pickers[field]).trigger).focus();
 }
 
-function review(id, entries) {
-  byId(id).replaceChildren(...entries.flatMap(([label, value]) => [
-    element('dt', '', label),
-    element('dd', '', value),
-  ]));
-}
+
 
 function showDashboardSection() {
   const active = location.hash === '#activity' ? 'activity' : 'mappings';
@@ -681,32 +664,26 @@ deleteDialog.addEventListener('cancel', (event) => {
 
 function resetRef() {
   fields.ref.value = '';
-  manuallyChosen.add('ref');
-  pickers.ref.value = '';
+  byId('ref-label').textContent = refKind();
+  fillPicker('ref', 'Any ' + refKind().toLowerCase(), [], '');
   void loadRefs();
 }
 
 fields.event.addEventListener('change', resetRef);
-fields.repo.addEventListener('change', resetRef);
+fields.repo.addEventListener('change', () => {
+  if (pickers.repo.value === manual) resetRef();
+});
 pickers.repo.addEventListener('change', () => {
-  manuallyChosen.add('repo');
   syncManual('repo', true);
   resetRef();
 });
-pickers.ref.addEventListener('change', () => {
-  manuallyChosen.add('ref');
-  syncManual('ref', true);
-});
+pickers.ref.addEventListener('change', () => syncManual('ref', true));
 fields.action.addEventListener('change', () => {
   fields.target.value = '';
-  pickers.target.value = '';
-  manuallyChosen.delete('target');
+  fillPicker('target', 'Choose a target…', [], '');
   void loadTargets();
 });
-pickers.target.addEventListener('change', () => {
-  manuallyChosen.add('target');
-  syncManual('target', true);
-});
+pickers.target.addEventListener('change', () => syncManual('target', true));
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -714,34 +691,24 @@ form.addEventListener('submit', (event) => {
   const repo = selection('repo');
   const ref = selection('ref');
   const target = selection('target');
-  if (step === 0) {
-    if (!validRepo.test(repo)) return validate('repo', 'Choose a repository or enter owner/repository.');
-    if (pickers.ref.value === manual && !ref) return validate('ref', 'Enter a pattern or choose any ref.');
-    showStep(1);
-    if (!lookups.target || lookups.target.signal.aborted) void loadTargets();
-    return;
-  }
-  if (step === 1) {
-    if (!target) return validate('target', 'Choose a target or enter a name or ID.');
-    reviewedRule = {
-      repo, event: fields.event.value, ref, action: fields.action.value, target,
-      targetLabel: targetLabel() || '',
-    };
-    review('review-trigger', [
-      ['Repository', repo],
-      ['Event', eventLabels[fields.event.value]],
-      [refKind(), ref || 'Any ' + refKind().toLowerCase()],
-    ]);
-    review('review-destination', [
-      ['Action', actionLabels[fields.action.value]],
-      ['Target', reviewedRule.targetLabel || target],
-    ]);
-    showStep(2);
-    return;
-  }
-
-  const body = { ...reviewedRule, enabled: fields.enabled.checked };
   const isEdit = editingId !== null;
+  if (!validRepo.test(repo) || repo.length > 200) {
+    if (!isEdit && step !== 0) showStep(0);
+    return validate('repo', 'Choose a repository or enter owner/repository.');
+  }
+  if ((pickers.ref.value === manual && !ref) || ref.length > 200) {
+    if (!isEdit && step !== 0) showStep(0);
+    return validate('ref', 'Enter a pattern up to 200 characters or choose any ref.');
+  }
+  if (!isEdit && step === 0) {
+    showStep(1);
+    return;
+  }
+  if (!target) return validate('target', 'Choose a target or enter a name or ID.');
+  const body = {
+    repo, event: fields.event.value, ref, action: fields.action.value, target,
+    targetLabel: targetLabel() || '', enabled: fields.enabled.checked,
+  };
   void mutate(isEdit ? rulePath(editingId) : '/api/rules', {
     method: isEdit ? 'PUT' : 'POST',
     body,

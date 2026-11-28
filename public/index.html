@@ -30,7 +30,7 @@
       <p id="rule-summary" class="list-summary" role="status">Loading mappings…</p>
       <div class="list-frame">
         <div class="list-head" id="mapping-columns" aria-hidden="true" hidden>
-          <span>Repository</span><span>Trigger</span><span>Destination</span><span>Last run</span><span></span>
+          <span>Repository</span><span>Trigger</span><span>Action</span><span>Last run</span><span></span>
         </div>
         <div id="rule-list" class="rule-list"></div>
       </div>
@@ -45,23 +45,21 @@
   <main class="shell" id="editor" hidden aria-labelledby="editor-title">
     <header class="wizard-heading"><h1 id="editor-title">New mapping</h1></header>
     <div class="wizard-layout">
-    <ol class="steps" aria-label="Mapping setup progress">
+    <ol class="steps" id="creation-steps" aria-label="Mapping setup progress">
       <li aria-current="step"><span>1</span>Trigger</li>
-      <li><span>2</span>Destination</li>
-      <li><span>3</span>Review</li>
+      <li><span>2</span>Action</li>
     </ol>
     <form id="rule-form" class="panel wizard-panel" novalidate>
       <section class="wizard-step" aria-labelledby="trigger-title">
-        <h2 id="trigger-title" tabindex="-1">When should it run?</h2>
+        <h2 id="trigger-title" tabindex="-1">Trigger</h2>
         <div class="fields">
           <div class="picker-field"><label id="repo-options-label" for="repo-options">Repository</label>
-            <select id="repo-options" aria-describedby="repo-hint"></select>
+            <select id="repo-options"></select>
           </div>
           <label id="repo-manual" class="floating-field" hidden>
-            <input name="repo" placeholder=" " maxlength="200" aria-describedby="repo-hint" autocapitalize="none" spellcheck="false">
+            <input name="repo" placeholder=" " maxlength="200" autocapitalize="none" spellcheck="false">
             <span>Repository name</span>
           </label>
-          <p class="field-hint" id="repo-hint" role="status" hidden></p>
           <div class="picker-field"><label id="event-options-label" for="event-options">Event</label>
             <select id="event-options" name="event">
               <option value="push">Push</option>
@@ -71,18 +69,17 @@
             </select>
           </div>
           <div class="picker-field"><label id="ref-options-label" for="ref-options"><span id="ref-label">Branch</span></label>
-            <select id="ref-options" aria-describedby="event-hint ref-hint"></select>
+            <select id="ref-options"></select>
           </div>
           <label id="ref-manual" class="floating-field" hidden>
-            <input name="ref" placeholder=" " maxlength="200" aria-describedby="event-hint ref-hint" autocapitalize="none" spellcheck="false">
+            <input name="ref" placeholder=" " maxlength="200" aria-describedby="pattern-hint" autocapitalize="none" spellcheck="false">
             <span>Ref pattern</span>
           </label>
-          <p class="field-hint" id="event-hint"></p>
-          <p class="field-hint" id="ref-hint" role="status" hidden></p>
+          <p class="field-hint" id="pattern-hint" hidden></p>
         </div>
       </section>
-      <section class="wizard-step" aria-labelledby="destination-title" hidden>
-        <h2 id="destination-title" tabindex="-1">What should Komodo do?</h2>
+      <section class="wizard-step action-step" aria-labelledby="action-title" hidden>
+        <h2 id="action-title" tabindex="-1">Action</h2>
         <div class="fields">
           <div class="picker-field"><label id="action-options-label" for="action-options">Komodo action</label>
             <select id="action-options" name="action">
@@ -93,22 +90,14 @@
             </select>
           </div>
           <div class="picker-field"><label id="target-options-label" for="target-options">Target</label>
-            <select id="target-options" aria-describedby="target-hint"></select>
+            <select id="target-options"></select>
           </div>
           <label id="target-manual" class="floating-field" hidden>
-            <input name="target" placeholder=" " maxlength="200" aria-describedby="target-hint" autocapitalize="none" spellcheck="false">
+            <input name="target" placeholder=" " maxlength="200" autocapitalize="none" spellcheck="false">
             <span>Target name or ID</span>
           </label>
-          <p class="field-hint" id="target-hint" role="status" hidden></p>
+          <label class="check"><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Mapping enabled</label>
         </div>
-      </section>
-      <section class="wizard-step" aria-labelledby="review-title" hidden>
-        <h2 id="review-title" tabindex="-1">Review</h2>
-        <div class="review">
-          <section><h3>GitHub trigger</h3><dl id="review-trigger"></dl></section>
-          <section><h3>Komodo destination</h3><dl id="review-destination"></dl></section>
-        </div>
-        <label class="check"><input name="enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span> Mapping enabled</label>
       </section>
       <p id="form-error" role="alert" hidden></p>
       <footer class="wizard-actions">
