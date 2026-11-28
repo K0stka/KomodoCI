@@ -65,15 +65,9 @@ async function request(path, { method = 'GET', body, signal } = {}) {
   return data;
 }
 
-function setStatus(id, enabled, yes, no) {
-  const node = byId(id);
-  node.textContent = enabled ? yes : no;
-  node.className = enabled ? 'connected' : 'muted';
-}
-
 function ruleBody(rule) {
-  const { name, repo, event, ref, action, target, enabled } = rule;
-  return { name, repo, event, ref: ref ?? '', action, target, enabled };
+  const { repo, event, ref, action, target, enabled } = rule;
+  return { repo, event, ref: ref ?? '', action, target, enabled };
 }
 
 function rulePath(id) {
@@ -106,14 +100,7 @@ function renderRules(rules) {
   for (const rule of rules) {
     const row = element('article', 'rule-row');
     const identity = element('div', 'rule-identity');
-    identity.append(element('h3', '', rule.name), element('p', 'mono', rule.repo));
-
-    const trigger = element('div', 'rule-trigger');
-    trigger.append(
-      element('span', 'cell-label', 'Trigger'),
-      element('span', '', eventLabels[rule.event] ?? rule.event),
-    );
-    if (rule.ref) trigger.append(element('code', '', rule.ref));
+    identity.append(element('h3', '', rule.name));
 
     const destination = element('div', 'rule-destination');
     destination.append(
@@ -140,7 +127,7 @@ function renderRules(rules) {
       }, 'text-danger'),
     );
 
-    row.append(identity, trigger, destination, badge(rule.enabled ? 'Enabled' : 'Disabled',
+    row.append(identity, destination, badge(rule.enabled ? 'Enabled' : 'Disabled',
       rule.enabled ? 'positive' : 'neutral'), controls);
     list.append(row);
   }
@@ -204,9 +191,6 @@ async function loadState() {
   const state = await request('/api/state');
   renderRules(state.rules);
   renderRuns(state.runs);
-  setStatus('komodo-status', state.komodoConfigured, 'Configured', 'Not configured');
-  setStatus('webhooks-status', state.webhooksEnabled, 'Enabled', 'Disabled');
-  setStatus('actions-status', state.actionsEnabled, 'Enabled', 'Disabled');
   stateLoaded = true;
 }
 
@@ -220,9 +204,6 @@ async function refreshState() {
     if (!stateLoaded) {
       byId('rule-summary').textContent = 'Mappings unavailable';
       byId('run-list').replaceChildren(element('p', 'empty', 'Activity unavailable.'));
-      for (const id of ['komodo-status', 'webhooks-status', 'actions-status']) {
-        setStatus(id, false, '', 'Unavailable');
-      }
     }
     message('notice', error.message, true);
   } finally {
@@ -332,10 +313,10 @@ for (const dialog of [editor, deleteDialog]) {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   const body = Object.fromEntries(new FormData(form));
-  for (const key of ['name', 'repo', 'target', 'ref']) body[key] = body[key].trim();
+  for (const key of ['repo', 'target', 'ref']) body[key] = body[key].trim();
   body.enabled = fields.enabled.checked;
-  if (!body.name || !body.repo || !body.target) {
-    message('form-error', 'Enter a mapping name, repository, and target.', true);
+  if (!body.repo || !body.target) {
+    message('form-error', 'Enter a repository and target.', true);
     return;
   }
 

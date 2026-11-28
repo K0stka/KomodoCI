@@ -83,13 +83,14 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   const targets = await request('/api/targets?action=DeployStack', { headers: auth });
   assert.deepEqual(await targets.json(), { targets: [{ id: 'stack-id', name: 'production' }] });
   const rule = {
-    name: 'Deploy production', repo: 'Owner/Repo', event: 'push', ref: 'main',
+    repo: 'Owner/Repo', event: 'push', ref: 'main',
     action: 'DeployStack', target: 'stack-id', enabled: true,
   };
   assert.equal((await request('/api/rules', { method: 'POST', headers: auth })).status, 403);
   const created = await request('/api/rules', { method: 'POST', body: JSON.stringify(rule), headers });
   assert.equal(created.status, 201);
-  const { id } = await created.json();
+  const { id, name } = await created.json();
+  assert.equal(name, 'owner/repo · Push · main');
 
   const body = JSON.stringify({ repository: { full_name: rule.repo }, ref: 'refs/heads/main', deleted: false });
   const signed = {
@@ -115,6 +116,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
     await delay(30);
   }
   assert.deepEqual((await state()).runs.map(run => run.status), ['succeeded', 'succeeded']);
+  assert.deepEqual((await state()).runs.map(run => run.name), [name, name]);
   assert.deepEqual(calls.filter(call => call.path === '/execute'), Array.from({ length: 2 }, () => ({
     path: '/execute', type: 'DeployStack', params: { stack: 'stack-id' }, key: 'mock-key',
   })));

@@ -32,9 +32,17 @@ If you run KomodoCI on a VPS, the VPS needs a private route to the Komodo Core A
 
 Choose one delivery path per repository. Using both paths for the same event can run the same mapping twice.
 
+### One installation for a GitHub account or organization
+
+A GitHub App sends events for all repositories covered by its installation to one webhook URL. Install it once per personal account or organization and select **All repositories** to include current and future repositories. Organization policy may require owner approval.
+
+Register the app with read-only repository permissions for **Contents** and **Pull requests**. Subscribe to **Push**, **Pull request**, and **Release**. Point the app webhook at your public HTTPS endpoint and use the same secret as `GITHUB_WEBHOOK_SECRET` in KomodoCI. The webhook receiver handles the app's signed event payloads directly. An app private key is needed only if you add features that call the GitHub API, such as a repository picker.
+
+With a private KomodoCI instance, the public reverse proxy can forward only `POST /hooks/github` over a private network. Forward the original body and GitHub headers so KomodoCI can verify the signature. Dashboard and API routes stay private.
+
 ## Create mappings
 
-Choose **New mapping** and enter the repository as `owner/repository`. Select the event, an optional ref glob, and the Komodo action and target. The dashboard looks up available targets and also accepts names or IDs.
+Choose **New mapping** and enter the repository as `owner/repository`. Select the event, an optional ref glob, and the Komodo action and target. KomodoCI generates the mapping name from the repository, event, and filter. The dashboard looks up available targets and also accepts names or IDs.
 
 | Event | When it runs | Example ref |
 | --- | --- | --- |

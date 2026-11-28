@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { matchesRef } from './events.js';
+import { mappingName, matchesRef } from './events.js';
 
 export function openStore(filename) {
   const db = new DatabaseSync(filename);
@@ -23,7 +23,7 @@ export function openStore(filename) {
 
   return {
     rules: () => statement('SELECT * FROM rules ORDER BY id DESC').all()
-      .map(rule => ({ ...rule, enabled: Boolean(rule.enabled) })),
+      .map(rule => ({ ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled) })),
     runs: () => statement('SELECT id,name,repo,event,ref,action,target,status,detail,createdAt FROM runs ORDER BY id DESC LIMIT 50')
       .all().map(run => ({ ...run, createdAt: new Date(run.createdAt).toISOString() })),
     saveRule(rule, id) {
@@ -46,7 +46,7 @@ export function openStore(filename) {
             VALUES (?,?,?,?,?,?,'queued',?)`);
           for (const rule of rules) {
             if (!matchesRef(rule.ref, event.ref)) continue;
-            insert.run(rule.name, rule.repo, rule.event, event.ref, rule.action, rule.target, Date.now());
+            insert.run(mappingName(rule), rule.repo, rule.event, event.ref, rule.action, rule.target, Date.now());
             queued++;
           }
         }

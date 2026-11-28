@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname } from 'node:path';
-import { events, githubEvent, repoToken, validRepo } from './events.js';
+import { events, githubEvent, mappingName, repoToken, validRepo } from './events.js';
 import { komodoClient, operations } from './komodo.js';
 import { openStore } from './store.js';
 
@@ -69,7 +69,6 @@ function ruleFrom(body) {
     if ((!optional && !value) || value.length > max) throw new HttpError(400, `Invalid rule field: ${key}.`);
     return value;
   };
-  const name = field('name', 100);
   const repo = field('repo', 200).toLowerCase();
   const event = field('event', 20);
   const ref = field('ref', 200, true);
@@ -79,7 +78,8 @@ function ruleFrom(body) {
   if (!events.has(event) || !operations.has(action) || typeof body.enabled !== 'boolean') {
     throw new HttpError(400, 'Invalid event, Komodo action, or enabled setting.');
   }
-  return { name, repo, event, ref, action, target, enabled: body.enabled };
+  const rule = { repo, event, ref, action, target, enabled: body.enabled };
+  return { ...rule, name: mappingName(rule) };
 }
 
 let processing = false;

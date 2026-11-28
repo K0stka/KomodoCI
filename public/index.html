@@ -17,7 +17,6 @@
       <nav aria-label="Dashboard sections">
         <a href="#mappings">Mappings</a>
         <a href="#activity">Activity</a>
-        <a href="#setup">Setup</a>
       </nav>
     </div>
   </header>
@@ -33,12 +32,6 @@
 
     <p id="notice" role="status" hidden></p>
 
-    <div class="overview" aria-label="Configuration status">
-      <div class="tile"><span>Komodo</span><strong id="komodo-status">Checking…</strong></div>
-      <div class="tile"><span>GitHub webhooks</span><strong id="webhooks-status">Checking…</strong></div>
-      <div class="tile"><span>GitHub Actions</span><strong id="actions-status">Checking…</strong></div>
-    </div>
-
     <section id="mappings" class="panel" aria-labelledby="mappings-title">
       <div class="section-heading">
         <div><h2 id="mappings-title">Mappings</h2><p id="rule-summary">Loading mappings…</p></div>
@@ -53,16 +46,6 @@
       </div>
       <div id="run-list"><p class="empty">Loading activity…</p></div>
     </section>
-
-    <section id="setup" class="panel" aria-labelledby="setup-title">
-      <div class="section-heading">
-        <div><h2 id="setup-title">Setup</h2><p>Use these paths on your KomodoCI host.</p></div>
-      </div>
-      <dl class="endpoints">
-        <div><dt>GitHub webhook</dt><dd><code>POST /hooks/github</code></dd></div>
-        <div><dt>GitHub Actions workflow</dt><dd><code>POST /hooks/actions</code></dd></div>
-      </dl>
-    </section>
   </main>
 
   <dialog id="editor" aria-labelledby="editor-title">
@@ -72,8 +55,7 @@
         <button id="close-editor" type="button" aria-label="Close editor">×</button>
       </header>
       <div class="fields">
-        <label class="wide">Mapping name<input name="name" required autofocus placeholder="Production deploy"></label>
-        <label class="wide">Repository<input name="repo" required placeholder="owner/repository"></label>
+        <label class="wide">Repository<input name="repo" required autofocus placeholder="owner/repository"></label>
         <label>Event
           <select name="event">
             <option value="push">Push</option>

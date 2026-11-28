@@ -3,6 +3,11 @@ import { createHmac } from 'node:crypto';
 export const validRepo = /^[a-z0-9-]+\/[a-z0-9_.-]+$/i;
 export const events = new Set(['push', 'tag', 'release', 'merge']);
 
+export function mappingName({ repo, event, ref }) {
+  const label = event[0].toUpperCase() + event.slice(1);
+  return [repo, label, ref].filter(Boolean).join(' · ');
+}
+
 export function repoToken(secret, repo) {
   return createHmac('sha256', secret).update(repo.toLowerCase()).digest('hex');
 }
