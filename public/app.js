@@ -28,7 +28,17 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 
 let editingId = null;
 let deletingId = null;
-let targetRequest;
+const pickers = Object.fromEntries(['repo', 'ref', 'target'].map((key) => [key, byId(key + '-options')]));
+const steps = [...form.querySelectorAll('.wizard-step')];
+const progress = [...editor.querySelectorAll('.steps li')];
+const lookups = {};
+const manual = 'manual';
+const validRepo = /^[a-z0-9-]+\/[a-z0-9_.-]+$/i;
+let step = 0;
+let editorOpener;
+let existingRule;
+let reviewedRule;
+const manuallyChosen = new Set();
 let stateLoaded = false;
 let working = false;
 
@@ -66,8 +76,8 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 }
 
 function ruleBody(rule) {
-  const { repo, event, ref, action, target, enabled } = rule;
-  return { repo, event, ref: ref ?? '', action, target, enabled };
+  const { repo, event, ref, action, target, targetLabel, enabled } = rule;
+  return { repo, event, ref: ref ?? '', action, target, targetLabel, enabled };
 }
 
 function rulePath(id) {
@@ -106,7 +116,7 @@ function renderRules(rules) {
     destination.append(
       element('span', 'cell-label', 'Komodo action'),
       element('span', '', actionLabels[rule.action] ?? rule.action),
-      element('code', '', rule.target),
+      element('span', 'target-name', rule.targetLabel || rule.target),
     );
 
     const controls = element('div', 'rule-controls');
@@ -182,7 +192,7 @@ function setWorking(value) {
   refresh.disabled = value;
   addRule.disabled = value || !stateLoaded;
   for (const button of byId('rule-list').querySelectorAll('button')) button.disabled = value;
-  for (const id of ['save-rule', 'confirm-delete', 'close-editor', 'cancel-editor', 'cancel-delete']) {
+  for (const id of ['save-rule', 'confirm-delete', 'back-editor', 'cancel-editor', 'cancel-delete']) {
     byId(id).disabled = value;
   }
 }
@@ -211,13 +221,13 @@ async function refreshState() {
   }
 }
 
-async function mutate(path, options, success, dialog, errorId = 'notice') {
+async function mutate(path, options, success, close, errorId = 'notice') {
   if (working) return;
   setWorking(true);
   message(errorId, '');
   try {
     await request(path, options);
-    dialog?.close();
+    close?.();
     try {
       await loadState();
       message('notice', success);
@@ -235,101 +245,276 @@ async function mutate(path, options, success, dialog, errorId = 'notice') {
   }
 }
 
-function updateRef() {
-  byId('event-hint').textContent = refHints[fields.event.value];
+function selection(key) {
+  const value = pickers[key].value;
+  return value === manual ? fields[key].value.trim() : value.slice(1);
 }
 
-async function loadTargets() {
-  targetRequest?.abort();
-  const controller = new AbortController();
-  targetRequest = controller;
-  const targetOptions = byId('target-options');
-  const optionsField = byId('target-options-field');
-  optionsField.hidden = true;
-  targetOptions.replaceChildren(new Option('Choose a target…', ''));
-  message('target-hint', 'Looking up targets…');
+function syncManual(key, focus = false) {
+  const show = pickers[key].value === manual;
+  byId(key + '-manual').hidden = !show;
+  if (show && focus) fields[key].focus();
+}
 
+function fillPicker(key, placeholder, manualLabel, options, preferred, fallback = '') {
+  const picker = pickers[key];
+  picker.replaceChildren(new Option(placeholder, ''),
+    ...options.map(({ value, label }) => new Option(label, ':' + value)),
+    new Option(manualLabel, manual));
+  picker.value = preferred;
+  if (picker.selectedIndex < 0) picker.value = fallback;
+  syncManual(key);
+}
+
+async function lookup(key, path, apply, failed) {
+  lookups[key]?.abort();
+  const controller = new AbortController();
+  lookups[key] = controller;
   try {
-    const query = new URLSearchParams({ action: fields.action.value });
-    const { targets } = await request(`/api/targets?${query}`, { signal: controller.signal });
-    if (controller.signal.aborted) return;
-    for (const { id, name } of targets) {
-      const value = id || name;
-      if (value) targetOptions.add(new Option(name || value, value));
-    }
-    optionsField.hidden = targetOptions.options.length === 1;
-    targetOptions.value = fields.target.value;
-    if (targetOptions.selectedIndex < 0) targetOptions.selectedIndex = 0;
-    message('target-hint', optionsField.hidden
-      ? 'No targets found. Enter a target name or ID manually.'
-      : 'Select a discovered target or enter a name or ID manually.');
+    const data = await request(path, { signal: controller.signal });
+    if (!controller.signal.aborted) apply(data);
   } catch {
-    if (!controller.signal.aborted) {
-      message('target-hint', 'Target lookup unavailable. Enter a target name or ID manually.');
-    }
+    if (!controller.signal.aborted) failed();
   }
+}
+
+function loadRepositories() {
+  const manualLabel = 'Enter repository manually';
+  const update = (items, hint, initial = false) => {
+    const picker = pickers.repo;
+    const preferred = picker.value;
+    const options = items.map(({ name, defaultBranch }) => ({
+      value: name,
+      label: name,
+      defaultBranch,
+    }));
+    const selected = options.find(({ value }) => value.toLowerCase() === selection('repo').toLowerCase());
+    fillPicker('repo', 'Choose a repository…', manualLabel, options,
+      selected && !manuallyChosen.has('repo') ? ':' + selected.value : preferred,
+      items.length || initial ? '' : manual);
+    const defaultBranches = new Map(options.map(({ value, defaultBranch }) => [':' + value, defaultBranch]));
+    for (const option of picker.options) {
+      const branch = defaultBranches.get(option.value);
+      if (branch) option.dataset.defaultBranch = branch;
+    }
+    message('repo-hint', hint);
+    void loadRefs();
+  };
+  update([], 'Looking up repositories…', true);
+  return lookup('repo', '/api/repositories', ({ repositories, source }) => {
+    update(repositories, repositories.length
+      ? (source === 'observed' ? 'Showing repositories seen in GitHub events.' : '')
+      : 'No repositories found. Enter a repository manually.');
+  }, () => update([], 'Repository lookup unavailable. Enter a repository manually.'));
+}
+
+function refKind() {
+  return { push: 'Branch', merge: 'Base branch', tag: 'Tag', release: 'Release tag' }[fields.event.value];
+}
+
+function loadRefs() {
+  lookups.ref?.abort();
+  const kind = refKind();
+  byId('ref-label').textContent = kind;
+  byId('event-hint').textContent = refHints[fields.event.value];
+  const repo = selection('repo');
+  const defaultBranch = pickers.repo.selectedOptions[0]?.dataset.defaultBranch;
+  const update = (refs, hint) => {
+    const preferred = pickers.ref.value;
+    const options = [...new Set(refs)].map((ref) => ({
+      value: ref,
+      label: ref === defaultBranch ? ref + ' (default)' : ref,
+    }));
+    const current = options.find(({ value }) => value === selection('ref'));
+    const restore = preferred === manual && !manuallyChosen.has('ref') && current;
+    fillPicker('ref', 'Any ' + kind.toLowerCase(), 'Use a custom pattern', options,
+      restore ? ':' + current.value : preferred, fields.ref.value ? manual : '');
+    message('ref-hint', hint);
+  };
+  if (!validRepo.test(repo)) {
+    update([], '');
+    return;
+  }
+
+  // Keep a previously selected ref while refreshing the list.
+  const current = pickers.ref.value.startsWith(':') ? [selection('ref')] : [];
+  update(current, 'Looking up refs…');
+  const query = new URLSearchParams({ repo: repo.toLowerCase(), event: fields.event.value });
+  return lookup('ref', '/api/refs?' + query, ({ refs, source }) => {
+    update([...refs, ...current], refs.length
+      ? (source === 'observed' ? 'Showing refs seen in GitHub events.' : '')
+      : 'No refs found. Use any ref or enter a custom pattern.');
+  }, () => update(current, 'Ref lookup unavailable. Use any ref or enter a custom pattern.'));
+}
+
+function loadTargets() {
+  const picker = pickers.target;
+  const update = (targets, hint, initial = false) => {
+    const value = selection('target');
+    const selected = targets.find(({ id }) => id === value);
+    const options = targets.map(({ id, name, server }) => ({
+      value: id,
+      label: server ? name + ' · ' + server : name,
+    }));
+    fillPicker('target', 'Choose a target…', 'Enter target manually', options,
+      selected && !manuallyChosen.has('target') ? ':' + selected.id : picker.value,
+      targets.length || initial ? '' : manual);
+    message('target-hint', hint);
+  };
+  update([], 'Looking up targets…', true);
+  const query = new URLSearchParams({ action: fields.action.value });
+  return lookup('target', '/api/targets?' + query, ({ targets }) => {
+    update(targets, targets.length ? '' : 'No targets found. Enter a target name or ID manually.');
+  }, () => update([], 'Target lookup unavailable. Enter a target name or ID manually.'));
+}
+
+function targetLabel() {
+  if (pickers.target.value !== manual) return pickers.target.selectedOptions[0]?.textContent;
+  if (existingRule?.action === fields.action.value && existingRule.target === selection('target')) {
+    return existingRule.targetLabel;
+  }
+}
+
+function showStep(index) {
+  step = index;
+  steps.forEach((section, position) => { section.hidden = position !== index; });
+  progress.forEach((item, position) => {
+    item.classList.toggle('complete', position < index);
+    if (position === index) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+  });
+  byId('back-editor').hidden = index === 0;
+  byId('save-rule').textContent = index === 2 ? 'Save mapping' : 'Continue';
+  message('form-error', '');
+  steps[index].querySelector('h2').focus();
+  window.scrollTo(0, 0);
 }
 
 function openEditor(rule) {
+  editorOpener = document.activeElement;
   editingId = rule?.id ?? null;
+  existingRule = rule;
+  reviewedRule = null;
+  manuallyChosen.clear();
   form.reset();
-  if (rule) {
-    const { enabled, ...values } = ruleBody(rule);
-    for (const [name, value] of Object.entries(values)) fields[name].value = value;
-    fields.enabled.checked = enabled;
+  fields.repo.value = rule?.repo ?? '';
+  fields.ref.value = rule?.ref ?? '';
+  fields.target.value = rule?.target ?? '';
+  fields.event.value = rule?.event ?? 'push';
+  fields.action.value = rule?.action ?? 'DeployStack';
+  fields.enabled.checked = rule?.enabled ?? true;
+  for (const key of Object.keys(pickers)) {
+    fillPicker(key, '', '', [], fields[key].value ? manual : '');
   }
   byId('editor-title').textContent = rule ? 'Edit mapping' : 'New mapping';
-  message('form-error', '');
-  updateRef();
-  editor.showModal();
-  void loadTargets();
+  byId('dashboard').hidden = true;
+  byId('dashboard-nav').hidden = true;
+  editor.hidden = false;
+  showStep(0);
+  void loadRepositories();
+}
+
+function closeEditor() {
+  for (const controller of Object.values(lookups)) controller.abort();
+  editor.hidden = true;
+  byId('dashboard').hidden = false;
+  byId('dashboard-nav').hidden = false;
+  editorOpener?.focus();
+}
+
+function validate(field, content) {
+  message('form-error', content, true);
+  (pickers[field].value === manual ? fields[field] : pickers[field]).focus();
+}
+
+function review(id, entries) {
+  byId(id).replaceChildren(...entries.flatMap(([label, value]) => [
+    element('dt', '', label),
+    element('dd', '', value),
+  ]));
 }
 
 refresh.addEventListener('click', refreshState);
 addRule.addEventListener('click', () => openEditor());
-fields.event.addEventListener('change', updateRef);
-fields.action.addEventListener('change', loadTargets);
-byId('target-options').addEventListener('change', (event) => {
-  if (event.target.value) fields.target.value = event.target.value;
-});
-fields.target.addEventListener('input', () => {
-  const select = byId('target-options');
-  select.value = fields.target.value;
-  if (select.selectedIndex < 0) select.selectedIndex = 0;
-});
-byId('close-editor').addEventListener('click', () => editor.close());
-byId('cancel-editor').addEventListener('click', () => editor.close());
+byId('cancel-editor').addEventListener('click', closeEditor);
+byId('back-editor').addEventListener('click', () => showStep(step - 1));
 byId('cancel-delete').addEventListener('click', () => deleteDialog.close());
-editor.addEventListener('close', () => {
-  if (!editor.open) targetRequest?.abort();
+deleteDialog.addEventListener('cancel', (event) => {
+  if (working) event.preventDefault();
 });
 
-for (const dialog of [editor, deleteDialog]) {
-  dialog.addEventListener('cancel', (event) => {
-    if (working) event.preventDefault();
-  });
+function resetRef() {
+  fields.ref.value = '';
+  manuallyChosen.add('ref');
+  pickers.ref.value = '';
+  void loadRefs();
 }
+
+fields.event.addEventListener('change', resetRef);
+fields.repo.addEventListener('change', resetRef);
+pickers.repo.addEventListener('change', () => {
+  manuallyChosen.add('repo');
+  syncManual('repo', true);
+  resetRef();
+});
+pickers.ref.addEventListener('change', () => {
+  manuallyChosen.add('ref');
+  syncManual('ref', true);
+});
+fields.action.addEventListener('change', () => {
+  fields.target.value = '';
+  pickers.target.value = '';
+  manuallyChosen.delete('target');
+  void loadTargets();
+});
+pickers.target.addEventListener('change', () => {
+  manuallyChosen.add('target');
+  syncManual('target', true);
+});
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  const body = Object.fromEntries(new FormData(form));
-  for (const key of ['repo', 'target', 'ref']) body[key] = body[key].trim();
-  body.enabled = fields.enabled.checked;
-  if (!body.repo || !body.target) {
-    message('form-error', 'Enter a repository and target.', true);
+  if (working) return;
+  const repo = selection('repo');
+  const ref = selection('ref');
+  const target = selection('target');
+  if (step === 0) {
+    if (!validRepo.test(repo)) return validate('repo', 'Choose a repository or enter owner/repository.');
+    if (pickers.ref.value === manual && !ref) return validate('ref', 'Enter a pattern or choose any ref.');
+    showStep(1);
+    if (!lookups.target || lookups.target.signal.aborted) void loadTargets();
+    return;
+  }
+  if (step === 1) {
+    if (!target) return validate('target', 'Choose a target or enter a name or ID.');
+    reviewedRule = {
+      repo, event: fields.event.value, ref, action: fields.action.value, target,
+      targetLabel: targetLabel() || '',
+    };
+    review('review-trigger', [
+      ['Repository', repo],
+      ['Event', eventLabels[fields.event.value]],
+      [refKind(), ref || 'Any ' + refKind().toLowerCase()],
+    ]);
+    review('review-destination', [
+      ['Action', actionLabels[fields.action.value]],
+      ['Target', reviewedRule.targetLabel || target],
+    ]);
+    showStep(2);
     return;
   }
 
+  const body = { ...reviewedRule, enabled: fields.enabled.checked };
   const isEdit = editingId !== null;
   void mutate(isEdit ? rulePath(editingId) : '/api/rules', {
     method: isEdit ? 'PUT' : 'POST',
     body,
-  }, isEdit ? 'Mapping updated.' : 'Mapping created.', editor, 'form-error');
+  }, isEdit ? 'Mapping updated.' : 'Mapping created.', closeEditor, 'form-error');
 });
 
 byId('delete-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  void mutate(rulePath(deletingId), { method: 'DELETE' }, 'Mapping deleted.', deleteDialog, 'delete-error');
+  void mutate(rulePath(deletingId), { method: 'DELETE' }, 'Mapping deleted.', () => deleteDialog.close(), 'delete-error');
 });
 
 void refreshState();

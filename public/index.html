@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101118">
+  <meta name="theme-color" content="#f5f6fa">
   <title>KomodoCI · Dashboard</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
@@ -14,18 +14,18 @@
       <a class="brand" href="/" aria-label="KomodoCI dashboard">
         <span class="mark" aria-hidden="true">K</span>KomodoCI
       </a>
-      <nav aria-label="Dashboard sections">
+      <nav id="dashboard-nav" aria-label="Dashboard sections">
         <a href="#mappings">Mappings</a>
         <a href="#activity">Activity</a>
       </nav>
     </div>
   </header>
 
-  <main class="shell">
+  <main class="shell" id="dashboard">
     <section class="intro" aria-labelledby="title">
       <div>
         <h1 id="title">Automation dashboard</h1>
-        <p>Connect GitHub events to Komodo operations.</p>
+        <p>Connect GitHub events to Komodo actions.</p>
       </div>
       <button type="button" class="primary" id="add-rule" disabled>+ New mapping</button>
     </section>
@@ -48,50 +48,83 @@
     </section>
   </main>
 
-  <dialog id="editor" aria-labelledby="editor-title">
-    <form id="rule-form">
-      <header class="dialog-heading">
-        <h2 id="editor-title">New mapping</h2>
-        <button id="close-editor" type="button" aria-label="Close editor">×</button>
-      </header>
-      <div class="fields">
-        <label class="wide">Repository<input name="repo" required autofocus placeholder="owner/repository"></label>
-        <label>Event
-          <select name="event">
-            <option value="push">Push</option>
-            <option value="tag">Tag</option>
-            <option value="release">Release</option>
-            <option value="merge">Merge</option>
-          </select>
-        </label>
-        <label id="ref-field">Ref glob <span class="optional">(optional)</span>
-          <input name="ref" aria-describedby="event-hint">
-        </label>
-        <p class="field-hint wide" id="event-hint"></p>
-        <label class="wide">Komodo action
-          <select name="action">
-            <option value="DeployStack">Deploy stack</option>
-            <option value="RunProcedure">Run procedure</option>
-            <option value="RunAction">Run action</option>
-            <option value="RunBuild">Run build</option>
-          </select>
-        </label>
-        <label class="wide" id="target-options-field" hidden>Discovered targets
-          <select id="target-options"></select>
-        </label>
-        <label class="wide">Target name or ID
-          <input name="target" required aria-describedby="target-hint">
-        </label>
-        <p class="field-hint wide" id="target-hint" role="status"></p>
-        <label class="check wide"><input name="enabled" type="checkbox" checked> Mapping enabled</label>
-      </div>
+  <main class="shell" id="editor" hidden aria-labelledby="editor-title">
+    <header class="wizard-heading"><h1 id="editor-title">New mapping</h1></header>
+    <ol class="steps" aria-label="Mapping setup progress">
+      <li aria-current="step"><span>1</span>Trigger</li>
+      <li><span>2</span>Destination</li>
+      <li><span>3</span>Review</li>
+    </ol>
+    <form id="rule-form" class="panel wizard-panel" novalidate>
+      <section class="wizard-step" aria-labelledby="trigger-title">
+        <h2 id="trigger-title" tabindex="-1">Trigger</h2>
+        <p>Choose the GitHub event that starts this mapping.</p>
+        <div class="fields">
+          <label>Repository
+            <select id="repo-options" aria-describedby="repo-hint"></select>
+          </label>
+          <label id="repo-manual" hidden>Repository name
+            <input name="repo" placeholder="owner/repository" maxlength="200" aria-describedby="repo-hint">
+          </label>
+          <p class="field-hint" id="repo-hint" role="status" hidden></p>
+          <label>Event
+            <select name="event">
+              <option value="push">Push</option>
+              <option value="merge">Merge</option>
+              <option value="tag">Tag</option>
+              <option value="release">Release</option>
+            </select>
+          </label>
+          <label><span id="ref-label">Branch</span>
+            <select id="ref-options" aria-describedby="event-hint ref-hint"></select>
+          </label>
+          <label id="ref-manual" hidden>Ref pattern
+            <input name="ref" maxlength="1024" aria-describedby="event-hint ref-hint">
+          </label>
+          <p class="field-hint" id="event-hint"></p>
+          <p class="field-hint" id="ref-hint" role="status" hidden></p>
+        </div>
+      </section>
+      <section class="wizard-step" aria-labelledby="destination-title" hidden>
+        <h2 id="destination-title" tabindex="-1">Destination</h2>
+        <p>Choose what Komodo runs when the trigger matches.</p>
+        <div class="fields">
+          <label>Komodo action
+            <select name="action">
+              <option value="DeployStack">Deploy stack</option>
+              <option value="RunProcedure">Run procedure</option>
+              <option value="RunAction">Run action</option>
+              <option value="RunBuild">Run build</option>
+            </select>
+          </label>
+          <label>Target
+            <select id="target-options" aria-describedby="target-hint"></select>
+          </label>
+          <label id="target-manual" hidden>Target name or ID
+            <input name="target" maxlength="200" aria-describedby="target-hint">
+          </label>
+          <p class="field-hint" id="target-hint" role="status" hidden></p>
+        </div>
+      </section>
+      <section class="wizard-step" aria-labelledby="review-title" hidden>
+        <h2 id="review-title" tabindex="-1">Review</h2>
+        <p>Confirm the trigger and destination before saving.</p>
+        <div class="review">
+          <section><h3>GitHub trigger</h3><dl id="review-trigger"></dl></section>
+          <section><h3>Komodo destination</h3><dl id="review-destination"></dl></section>
+        </div>
+        <label class="check"><input name="enabled" type="checkbox" checked> Mapping enabled</label>
+      </section>
       <p id="form-error" role="alert" hidden></p>
-      <footer class="dialog-actions">
-        <button type="button" id="cancel-editor">Cancel</button>
-        <button type="submit" class="primary" id="save-rule">Save mapping</button>
+      <footer class="wizard-actions">
+        <button type="button" id="cancel-editor" class="quiet">Cancel</button>
+        <div>
+          <button type="button" id="back-editor" hidden>Back</button>
+          <button type="submit" class="primary" id="save-rule">Continue</button>
+        </div>
       </footer>
     </form>
-  </dialog>
+  </main>
 
   <dialog id="delete-dialog" aria-labelledby="delete-title">
     <form id="delete-form">
