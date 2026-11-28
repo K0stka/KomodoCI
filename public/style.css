@@ -62,7 +62,8 @@ button.danger:hover:not(:disabled) { background: #4f2a37; }
 .shell { width: min(1120px, calc(100% - 3rem)); margin-inline: auto; }
 .topbar { border-bottom: 1px solid var(--line); background: var(--inset); }
 .header-content { min-height: 58px; display: flex; align-items: center; gap: 1.8rem; }
-.brand { display: inline-flex; align-items: center; font-weight: 650; letter-spacing: -.035em; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 650; letter-spacing: -.035em; white-space: nowrap; }
+.brand-icon { display: block; flex: none; border-radius: 5px; }
 .icon { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .with-icon { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
 nav { display: flex; gap: .3rem; align-self: stretch; }
