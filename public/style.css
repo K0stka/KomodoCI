@@ -287,8 +287,7 @@ dialog::backdrop { background: #090b0cd9; }
   .rule-cell .detail-with-icon .icon { margin-top: .25rem; }
   .rule-controls { position: absolute; top: .8rem; right: .35rem; }
   .last-run { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem .65rem; align-items: center; padding-top: .5rem; border-top: 1px solid var(--line); }
-  .run-result { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .15rem .65rem; padding-top: .5rem; border-top: 1px solid var(--line); }
-  .run-time { grid-column: 2; }
+  .run-result { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .15rem .65rem; padding-top: .5rem; border-top: 1px solid var(--line); }
   .mobile-label { display: inline; color: var(--muted); font-size: .8rem; }
 }
 

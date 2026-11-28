@@ -413,7 +413,7 @@ function renderRuns(runs) {
     const result = element('div', 'rule-cell run-result');
     const timestamp = element('time', 'run-time', formatDate(run.createdAt));
     if (run.createdAt) timestamp.dateTime = run.createdAt;
-    result.append(element('span', 'mobile-label', 'Result'), runBadge(run.status), timestamp);
+    result.append(runBadge(run.status), timestamp);
     row.append(...flowCells(run), result);
     if (run.detail && run.status !== 'succeeded') row.append(element('p', 'run-detail', run.detail));
     list.append(row);
