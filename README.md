@@ -79,6 +79,8 @@ Run `npm test` with Node.js 24. The test suite uses a temporary SQLite database 
 
 ### Run a shell script
 
-Enable dashboard authentication and serve the dashboard over HTTPS. Create a Komodo Action using [the script runner example](examples/komodo-script-action.ts), replace the server allowlist with the intended server names, and disable direct webhooks and schedules for that Action. Grant the KomodoCI account Execute on this Action and Read on the intended servers for the server picker. Set `KOMODO_SCRIPT_ACTION` to the Action's ID and redeploy KomodoCI.
+Protect the dashboard with authentication over HTTPS or restrict it to trusted operators with a private network policy such as a Tailnet grant. For the network-only setup, set `TRUST_PRIVATE_DASHBOARD_NETWORK=true`. Everyone who can reach a login-free dashboard can edit scripts.
+
+Create a Komodo Action using [the script runner example](examples/komodo-script-action.ts), replace the server allowlist with the intended server names, and disable direct webhooks and schedules for that Action. Grant the KomodoCI account Execute on this Action and Read on the intended servers for the server picker. Set `KOMODO_SCRIPT_ACTION` to the Action's ID and redeploy KomodoCI.
 
 Choose **Run script** in a flow and open **Configure script** to set the server, absolute working directory, and shell code. The runner uses Bash under the selected server's Periphery account. Script output appears in the Komodo update. For longer scripts, call a script file from the editor. Keep secrets out of inline scripts and their output.

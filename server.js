@@ -22,7 +22,9 @@ const refKind = event => event === 'push' || event === 'merge' ? 'branches' : 't
 if (Boolean(basicUser) !== Boolean(basicPassword) || basicUser?.includes(':')) {
   throw new Error('Set both dashboard credentials and use a username without a colon.');
 }
-const scriptAction = basicUser && env.KOMODO_SCRIPT_ACTION?.trim();
+const scriptAction = (basicUser || env.TRUST_PRIVATE_DASHBOARD_NETWORK === 'true')
+  ? env.KOMODO_SCRIPT_ACTION?.trim()
+  : undefined;
 const komodo = komodoClient({ url: env.KOMODO_URL, key: env.KOMODO_API_KEY, secret: env.KOMODO_API_SECRET, scriptAction });
 const komodoWebUrl = env.KOMODO_WEB_URL || env.KOMODO_URL;
 const komodoWebOrigin = komodoWebUrl ? new URL(komodoWebUrl) : null;
@@ -106,7 +108,7 @@ function ruleFrom(body, create) {
   }
   const rule = { repo, event, ref, action, target, targetLabel, enabled: body.enabled };
   if (script) {
-    if (!scriptAction) throw new HttpError(403, 'Script actions require dashboard authentication and a Komodo runner action.');
+    if (!scriptAction) throw new HttpError(403, 'Script actions require a Komodo runner and a protected dashboard.');
     const { server, directory, code } = body.scriptConfig ?? {};
     if (typeof server !== 'string' || !server.trim() || server.length > 200 ||
         typeof directory !== 'string' || !directory.startsWith('/') || directory.length > 1000 ||
