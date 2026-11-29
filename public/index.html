@@ -94,14 +94,9 @@
               <option value="RunProcedure">Run procedure</option>
               <option value="RunAction">Run action</option>
               <option value="RunBuild">Run build</option>
-              <option value="RunScript" disabled>Run script</option>
             </select>
           </div>
-          <div id="script-field" hidden>
-            <button type="button" id="edit-script">Configure script</button>
-            <p id="script-summary" class="cell-detail"></p>
-          </div>
-          <div id="target-picker" class="picker-field"><label id="target-options-label" for="target-options">Target</label>
+          <div class="picker-field"><label id="target-options-label" for="target-options">Target</label>
             <select id="target-options"></select>
           </div>
           <label id="target-manual" class="floating-field" hidden>
@@ -121,21 +116,6 @@
     </div>
   </main>
 
-  <dialog id="script-dialog" aria-labelledby="script-title">
-    <form id="script-form">
-      <h2 id="script-title">Shell script</h2>
-      <div class="script-fields">
-        <label>Server<input name="server" list="script-servers" maxlength="200" required autofocus></label>
-        <datalist id="script-servers"></datalist>
-        <label>Working directory<input name="directory" maxlength="1000" placeholder="/path/to/project" required></label>
-        <label>Script<textarea name="code" rows="9" maxlength="2400" placeholder="./deploy.sh" spellcheck="false" required></textarea></label>
-      </div>
-      <footer class="dialog-actions">
-        <button type="button" id="cancel-script">Cancel</button>
-        <button type="submit" class="primary">Apply script</button>
-      </footer>
-    </form>
-  </dialog>
   <dialog id="delete-dialog" aria-labelledby="delete-title">
     <form id="delete-form">
       <h2 id="delete-title">Delete flow?</h2>

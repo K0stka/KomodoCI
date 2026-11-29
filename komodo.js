@@ -3,7 +3,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 export const operations = new Map([
   ['DeployStack', { field: 'stack', list: 'ListStacks' }],
   ['RunProcedure', { field: 'procedure', list: 'ListProcedures' }],
-  ['RunScript', { field: 'server', list: 'ListServers' }],
   ['RunAction', { field: 'action', list: 'ListActions' }],
   ['RunBuild', { field: 'build', list: 'ListBuilds' }],
 ]);
@@ -12,7 +11,7 @@ function uncertain(message) {
   return Object.assign(new Error(message), { uncertain: true });
 }
 
-export function komodoClient({ url, key, secret, scriptAction }) {
+export function komodoClient({ url, key, secret }) {
   const configured = Boolean(url && key && secret);
   if (url && !['http:', 'https:'].includes(new URL(url).protocol)) {
     throw new Error('KOMODO_URL must use HTTP or HTTPS.');
@@ -63,12 +62,7 @@ export function komodoClient({ url, key, secret, scriptAction }) {
       let updateId = run.updateId;
       let update;
       if (!updateId) {
-        if (run.action === 'RunScript') {
-          if (!scriptAction) throw new Error('The Komodo script runner is disabled.');
-          update = await request('execute', 'RunAction', { action: scriptAction, args: JSON.parse(run.scriptConfig) });
-        } else {
-          update = await request('execute', run.action, { [operations.get(run.action).field]: run.target });
-        }
+        update = await request('execute', run.action, { [operations.get(run.action).field]: run.target });
         updateId = update?._id?.$oid ?? update?._id;
         if (typeof updateId === 'string' && updateId) saveUpdateId(updateId);
         else if (update?.status !== 'Complete') throw uncertain('Komodo did not return an update ID.');

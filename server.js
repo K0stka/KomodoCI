@@ -22,10 +22,7 @@ const refKind = event => event === 'push' || event === 'merge' ? 'branches' : 't
 if (Boolean(basicUser) !== Boolean(basicPassword) || basicUser?.includes(':')) {
   throw new Error('Set both dashboard credentials and use a username without a colon.');
 }
-const scriptAction = (basicUser || env.TRUST_PRIVATE_DASHBOARD_NETWORK === 'true')
-  ? env.KOMODO_SCRIPT_ACTION?.trim()
-  : undefined;
-const komodo = komodoClient({ url: env.KOMODO_URL, key: env.KOMODO_API_KEY, secret: env.KOMODO_API_SECRET, scriptAction });
+const komodo = komodoClient({ url: env.KOMODO_URL, key: env.KOMODO_API_KEY, secret: env.KOMODO_API_SECRET });
 const komodoWebUrl = env.KOMODO_WEB_URL || env.KOMODO_URL;
 const komodoWebOrigin = komodoWebUrl ? new URL(komodoWebUrl) : null;
 if (komodoWebOrigin && !['http:', 'https:'].includes(komodoWebOrigin.protocol)) {
@@ -98,8 +95,7 @@ function ruleFrom(body, create) {
   const event = field('event', 20);
   const ref = field('ref', 200, true);
   const action = field('action', 30);
-  const script = action === 'RunScript';
-  const target = field('target', 200, script);
+  const target = field('target', 200);
   const targetLabel = field('targetLabel', 200, true);
   if (!validRepo.test(repo)) throw new HttpError(400, 'Enter a repository as owner/repository.');
   const validEnabled = typeof body.enabled === 'boolean' || (!create && body.enabled === undefined);
@@ -107,22 +103,6 @@ function ruleFrom(body, create) {
     throw new HttpError(400, 'Invalid event, Komodo action, or enabled setting.');
   }
   const rule = { repo, event, ref, action, target, targetLabel, enabled: body.enabled };
-  if (script) {
-    if (!scriptAction) throw new HttpError(403, 'Script actions require a Komodo runner and a protected dashboard.');
-    const { server, directory, code } = body.scriptConfig ?? {};
-    if (typeof server !== 'string' || !server.trim() || server.length > 200 ||
-        typeof directory !== 'string' || !directory.startsWith('/') || directory.length > 1000 ||
-        typeof code !== 'string' || !code.trim() ||
-        [server, directory, code].some(value => value.includes(String.fromCharCode(0)))) {
-      throw new HttpError(400, 'Choose a server, enter an absolute directory, and provide a shell script.');
-    }
-    if (Buffer.byteLength(directory) + Buffer.byteLength(code) > 2400) {
-      throw new HttpError(400, 'The directory and inline script must fit in 2,400 bytes. For longer scripts, call a script file.');
-    }
-    rule.scriptConfig = { server: server.trim(), directory, code };
-    rule.target = server.trim();
-    rule.targetLabel = directory;
-  }
   return { ...rule, name: mappingName(rule) };
 }
 
@@ -213,18 +193,17 @@ const server = createServer(async (request, response) => {
     }
     if (method === 'GET' && pathname === '/api/state') {
       return json(response, 200, {
-        rules: store.rules().map(({ lastRunUpdateId, scriptConfig, ...rule }) => ({
-          ...rule, ...(scriptAction ? { scriptConfig } : {}), lastRunUrl: komodoUpdateUrl(lastRunUpdateId),
+        rules: store.rules().map(({ lastRunUpdateId, ...rule }) => ({
+          ...rule, lastRunUrl: komodoUpdateUrl(lastRunUpdateId),
         })),
         runs: store.runs().map(({ updateId, ...run }) => ({ ...run, updateUrl: komodoUpdateUrl(updateId) })),
-        komodoConfigured: komodo.configured, scriptActionsEnabled: Boolean(scriptAction),
+        komodoConfigured: komodo.configured,
         webhooksEnabled: Boolean(env.GITHUB_WEBHOOK_SECRET), actionsEnabled: Boolean(env.ACTIONS_SECRET),
       });
     }
     if (method === 'GET' && pathname === '/api/targets') {
       const action = searchParams.get('action');
       if (!operations.has(action)) throw new HttpError(400, 'Invalid Komodo action.');
-      if (action === 'RunScript' && !scriptAction) throw new HttpError(403, 'Script actions are disabled.');
       try {
         return json(response, 200, { targets: await komodo.targets(action) });
       } catch (error) {
@@ -268,7 +247,7 @@ const server = createServer(async (request, response) => {
         response.writeHead(204);
         return response.end();
       }
-      const rule = ruleFrom(parseJson(await readBody(request, 96 * 1024)), create);
+      const rule = ruleFrom(parseJson(await readBody(request, 8192)), create);
       const saved = store.saveRule(rule, create ? undefined : id);
       if (saved === null) throw new HttpError(404, 'Rule not found.');
       return json(response, create ? 201 : 200, { ...rule, ...saved });
