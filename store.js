@@ -41,7 +41,7 @@ export function openStore(filename) {
       latest.updateId AS lastRunUpdateId
       FROM rules LEFT JOIN runs AS latest ON latest.id = (
         SELECT id FROM runs WHERE ruleId = rules.id ORDER BY id DESC LIMIT 1
-      ) ORDER BY rules.id DESC`).all()
+      ) ORDER BY rules.repo COLLATE NOCASE, rules.id`).all()
       .map(rule => ({
         ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled),
         lastRunAt: rule.lastRunAt === null ? null : new Date(rule.lastRunAt).toISOString(),
