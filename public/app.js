@@ -5,6 +5,9 @@ const editor = byId('editor');
 const form = byId('rule-form');
 const fields = form.elements;
 const deleteDialog = byId('delete-dialog');
+const scriptDialog = byId('script-dialog');
+const scriptForm = byId('script-form');
+let scriptConfig = null;
 const addRule = byId('add-rule');
 const dropdowns = new Map();
 
@@ -15,9 +18,10 @@ const actionLabels = {
   RunProcedure: 'Run procedure',
   RunAction: 'Run action',
   RunBuild: 'Run build',
+  RunScript: 'Run script',
 };
 const eventIcons = { push: 'git-branch', merge: 'git-merge', tag: 'tag', release: 'package' };
-const actionIcons = { DeployStack: 'layers', RunProcedure: 'workflow', RunAction: 'zap', RunBuild: 'package' };
+const actionIcons = { DeployStack: 'layers', RunProcedure: 'workflow', RunAction: 'zap', RunBuild: 'package', RunScript: 'terminal' };
 const refHints = {
   push: 'Match a branch name, for example main or feature/*.',
   tag: 'Match a tag name, for example v*.',
@@ -98,6 +102,7 @@ function pickerIcon(select, option) {
 }
 
 function actionParts({ action, target, targetLabel }) {
+  if (action === 'RunScript') return { type: actionLabels[action], name: target };
   const label = targetLabel || target;
   const separator = targetLabel ? label.lastIndexOf(' · ') : -1;
   const name = separator >= 0 ? label.slice(0, separator) : label;
@@ -286,8 +291,8 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 }
 
 function ruleBody(rule) {
-  const { repo, event, ref, action, target, targetLabel, enabled } = rule;
-  return { repo, event, ref: ref ?? '', action, target, targetLabel, enabled };
+  const { repo, event, ref, action, target, targetLabel, enabled, scriptConfig } = rule;
+  return { repo, event, ref: ref ?? '', action, target, targetLabel, enabled, scriptConfig };
 }
 
 function rulePath(id) {
@@ -483,6 +488,7 @@ async function loadState({ background = false } = {}) {
   const requestId = ++stateRequest;
   const state = await request('/api/state');
   if (requestId !== stateRequest || (background && working)) return;
+  fields.action.querySelector('[value="RunScript"]').disabled = !state.scriptActionsEnabled;
   const rules = JSON.stringify(state.rules);
   if (!stateLoaded || rules !== renderedRules) {
     renderRules(state.rules);
@@ -633,7 +639,21 @@ function loadRefs() {
   }, () => pickerStatus('ref', 'Ref lookup unavailable.'));
 }
 
+function syncScriptField() {
+  const scripting = fields.action.value === 'RunScript';
+  byId('script-field').hidden = !scripting;
+  byId('target-picker').hidden = scripting;
+  if (scripting) byId('target-manual').hidden = true;
+  byId('script-summary').textContent = scriptConfig ? scriptConfig.server + ' · ' + scriptConfig.directory : '';
+  byId('edit-script').textContent = scriptConfig ? 'Edit script' : 'Configure script';
+}
+
 function loadTargets() {
+  syncScriptField();
+  if (fields.action.value === 'RunScript') {
+    lookups.target?.abort();
+    return;
+  }
   pickerStatus('target', 'Loading targets…');
   const query = new URLSearchParams({ action: fields.action.value });
   return lookup('target', '/api/targets?' + query, ({ targets }) => {
@@ -673,6 +693,7 @@ function openEditor(rule) {
   editorOpener = active?.closest('.rule-controls')?.querySelector('summary') || active;
   editingId = rule?.id ?? null;
   existingRule = rule;
+  scriptConfig = rule?.scriptConfig ?? null;
   editor.classList.toggle('is-edit', Boolean(rule));
   form.reset();
   fields.repo.value = rule?.repo ?? '';
@@ -786,17 +807,55 @@ form.addEventListener('submit', (event) => {
     showStep(1);
     return;
   }
-  if (!target) return validate('target', 'Choose a target or enter a name or ID.');
+  const scripting = fields.action.value === 'RunScript';
+  if (scripting && !scriptConfig) {
+    byId('edit-script').click();
+    return;
+  }
+  if (!scripting && !target) return validate('target', 'Choose a target or enter a name or ID.');
   const body = {
     repo, event: fields.event.value, ref, action: fields.action.value, target,
     targetLabel: targetLabel() || '',
   };
+  if (scripting) body.scriptConfig = scriptConfig;
   if (!isEdit) body.enabled = true;
   void mutate(isEdit ? rulePath(editingId) : '/api/rules', {
     method: isEdit ? 'PUT' : 'POST',
     body,
   }, isEdit ? 'Flow updated.' : 'Flow created.', closeEditor);
 });
+
+byId('edit-script').addEventListener('click', async () => {
+  for (const key of ['server', 'directory', 'code']) {
+    scriptForm.elements[key].value = scriptConfig?.[key] ?? '';
+    scriptForm.elements[key].setCustomValidity('');
+  }
+  scriptDialog.showModal();
+  try {
+    const { targets } = await request('/api/targets?action=RunScript');
+    byId('script-servers').replaceChildren(...targets.map(({ name }) => {
+      const option = element('option', '');
+      option.value = name;
+      return option;
+    }));
+  } catch {
+    // A server name can also be entered directly.
+  }
+});
+byId('cancel-script').addEventListener('click', () => scriptDialog.close());
+scriptForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const directory = scriptForm.elements.directory;
+  if (!directory.value.startsWith('/')) {
+    directory.setCustomValidity('Enter an absolute path starting with /.');
+    directory.reportValidity();
+    return;
+  }
+  scriptConfig = Object.fromEntries(new FormData(scriptForm));
+  syncScriptField();
+  scriptDialog.close();
+});
+scriptForm.elements.directory.addEventListener('input', event => event.target.setCustomValidity(''));
 
 byId('delete-form').addEventListener('submit', (event) => {
   event.preventDefault();

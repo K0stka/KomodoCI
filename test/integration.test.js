@@ -55,6 +55,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
         KOMODO_URL: `http://127.0.0.1:${komodo.address().port}`,
         KOMODO_WEB_URL: 'https://komodo.example.com',
         KOMODO_API_KEY: 'mock-key', KOMODO_API_SECRET: 'mock-secret',
+        KOMODO_SCRIPT_ACTION: 'runner-id',
         GITHUB_WEBHOOK_SECRET: webhookSecret, GITHUB_APP_INSTALLATION_IDS: '42', ACTIONS_SECRET: actionsSecret,
       },
     });
@@ -158,4 +159,18 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
   assert.deepEqual(await (await webhook({ 'X-GitHub-Delivery': 'github-2' })).json(), { duplicate: false, queued: 0 });
   assert.equal((await request(rulePath, { method: 'DELETE', headers })).status, 204);
   assert.deepEqual((await state()).rules, []);
+
+  const scriptConfig = { server: 'build-host', directory: '/srv/test project', code: 'printf "ready\\n"' };
+  const scriptRule = { ...rule, action: 'RunScript', target: '', scriptConfig };
+  const scriptCreated = await request('/api/rules', { method: 'POST', headers, body: JSON.stringify(scriptRule) });
+  assert.equal(scriptCreated.status, 201);
+  assert.deepEqual((await state()).rules[0].scriptConfig, scriptConfig);
+  assert.deepEqual(await (await webhook({ 'X-GitHub-Delivery': 'github-script' })).json(), { duplicate: false, queued: 1 });
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if ((await state()).runs[0].status === 'succeeded') break;
+    await delay(30);
+  }
+  assert.equal((await state()).runs[0].status, 'succeeded');
+  assert.equal((await state()).runs[0].scriptConfig, undefined);
+  assert.deepEqual(calls.find(call => call.type === 'RunAction')?.params, { action: 'runner-id', args: scriptConfig });
 });

@@ -338,3 +338,17 @@ dialog::backdrop { background: #090b0cd9; }
   .dropdown-popup, .toast { animation: none; }
   .dropdown-trigger .icon, .floating-field span { transition: none; }
 }
+
+#script-dialog { width: min(44rem, calc(100% - 1.5rem)); }
+.script-fields { display: grid; gap: .9rem; margin-top: 1rem; }
+.script-fields label { display: grid; gap: .3rem; font-size: .85rem; }
+.script-fields input, .script-fields textarea {
+  width: 100%;
+  padding: .65rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--inset);
+  color: inherit;
+}
+.script-fields textarea { font: .85rem/1.5 "Geist Mono", monospace; resize: vertical; }
+#script-summary { margin-top: .4rem; overflow-wrap: anywhere; }

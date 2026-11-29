@@ -31,6 +31,7 @@ export function openStore(filename) {
   const hasColumn = (table, name) => statement(`PRAGMA table_info(${table})`).all()
     .some(column => column.name === name);
   for (const table of ['rules', 'runs']) {
+    if (!hasColumn(table, 'scriptConfig')) db.exec(`ALTER TABLE ${table} ADD COLUMN scriptConfig TEXT`);
     if (!hasColumn(table, 'targetLabel')) db.exec(`ALTER TABLE ${table} ADD COLUMN targetLabel TEXT NOT NULL DEFAULT ''`);
   }
   if (!hasColumn('runs', 'ruleId')) db.exec('ALTER TABLE runs ADD COLUMN ruleId INTEGER');
@@ -43,7 +44,7 @@ export function openStore(filename) {
         SELECT id FROM runs WHERE ruleId = rules.id ORDER BY id DESC LIMIT 1
       ) ORDER BY rules.repo COLLATE NOCASE, rules.id`).all()
       .map(rule => ({
-        ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled),
+        ...rule, scriptConfig: JSON.parse(rule.scriptConfig), name: mappingName(rule), enabled: Boolean(rule.enabled),
         lastRunAt: rule.lastRunAt === null ? null : new Date(rule.lastRunAt).toISOString(),
       })),
     runs: () => statement('SELECT id,ruleId,name,repo,event,ref,action,target,targetLabel,status,detail,createdAt,updateId FROM runs ORDER BY id DESC LIMIT 50')
@@ -62,12 +63,12 @@ export function openStore(filename) {
     },
     saveRule(rule, id) {
       const enabled = rule.enabled === undefined ? null : Number(rule.enabled);
-      const fields = [rule.name, rule.repo, rule.event, rule.ref, rule.action, rule.target, rule.targetLabel, enabled];
-      const saved = id ? statement(`UPDATE rules SET name=?,repo=?,event=?,ref=?,action=?,target=?,targetLabel=?,
+      const fields = [rule.name, rule.repo, rule.event, rule.ref, rule.action, rule.target, rule.targetLabel, JSON.stringify(rule.scriptConfig ?? null), enabled];
+      const saved = id ? statement(`UPDATE rules SET name=?,repo=?,event=?,ref=?,action=?,target=?,targetLabel=?,scriptConfig=?,
         enabled=COALESCE(?,enabled) WHERE id=? RETURNING id,enabled`).get(...fields, id)
-        : statement(`INSERT INTO rules (id,name,repo,event,ref,action,target,targetLabel,enabled)
+        : statement(`INSERT INTO rules (id,name,repo,event,ref,action,target,targetLabel,scriptConfig,enabled)
         VALUES (MAX(COALESCE((SELECT MAX(id) FROM rules),0), COALESCE((SELECT MAX(ruleId) FROM runs),0))+1,
-          ?,?,?,?,?,?,?,?) RETURNING id,enabled`).get(...fields);
+          ?,?,?,?,?,?,?,?,?) RETURNING id,enabled`).get(...fields);
       return saved ? { id: saved.id, enabled: Boolean(saved.enabled) } : null;
     },
     deleteRule: id => statement('DELETE FROM rules WHERE id=?').run(id).changes,
@@ -79,11 +80,11 @@ export function openStore(filename) {
         if (fresh) {
           const rules = statement('SELECT * FROM rules WHERE repo=? COLLATE NOCASE AND event=? AND enabled=1 ORDER BY id')
             .all(event.repo, event.event);
-          const insert = statement(`INSERT INTO runs (ruleId,name,repo,event,ref,action,target,targetLabel,status,createdAt)
-            VALUES (?,?,?,?,?,?,?,?,'queued',?)`);
+          const insert = statement(`INSERT INTO runs (ruleId,name,repo,event,ref,action,target,targetLabel,scriptConfig,status,createdAt)
+            VALUES (?,?,?,?,?,?,?,?,?,'queued',?)`);
           for (const rule of rules) {
             if (!matchesRef(rule.ref, event.ref)) continue;
-            insert.run(rule.id, mappingName(rule), rule.repo, rule.event, event.ref, rule.action, rule.target, rule.targetLabel, Date.now());
+            insert.run(rule.id, mappingName(rule), rule.repo, rule.event, event.ref, rule.action, rule.target, rule.targetLabel, rule.scriptConfig, Date.now());
             queued++;
           }
         }
