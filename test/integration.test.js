@@ -136,6 +136,7 @@ test('dashboard, Komodo discovery, both delivery paths and persistence', { timeo
     await delay(30);
   }
   assert.deepEqual((await state()).runs.map(run => run.status), ['succeeded', 'succeeded']);
+  assert.ok((await state()).runs.every(run => Number.isInteger(run.durationMs) && run.durationMs >= 0));
   assert.ok((await state()).runs.every(run => run.updateUrl === 'https://komodo.example.com/updates/update-id'));
   assert.deepEqual((await state()).runs.map(run => run.name), [name, name]);
   assert.deepEqual((await state()).runs.map(run => run.repo), [rule.repo, rule.repo]);

@@ -34,6 +34,8 @@ export function openStore(filename) {
     if (!hasColumn(table, 'targetLabel')) db.exec(`ALTER TABLE ${table} ADD COLUMN targetLabel TEXT NOT NULL DEFAULT ''`);
   }
   if (!hasColumn('runs', 'ruleId')) db.exec('ALTER TABLE runs ADD COLUMN ruleId INTEGER');
+  if (!hasColumn('runs', 'startedAt')) db.exec('ALTER TABLE runs ADD COLUMN startedAt INTEGER');
+  if (!hasColumn('runs', 'durationMs')) db.exec('ALTER TABLE runs ADD COLUMN durationMs INTEGER');
   db.exec('CREATE INDEX IF NOT EXISTS runs_by_rule ON runs(ruleId)');
 
   return {
@@ -46,7 +48,7 @@ export function openStore(filename) {
         ...rule, name: mappingName(rule), enabled: Boolean(rule.enabled),
         lastRunAt: rule.lastRunAt === null ? null : new Date(rule.lastRunAt).toISOString(),
       })),
-    runs: () => statement('SELECT id,ruleId,name,repo,event,ref,action,target,targetLabel,status,detail,createdAt,updateId FROM runs ORDER BY id DESC LIMIT 50')
+    runs: () => statement('SELECT id,ruleId,name,repo,event,ref,action,target,targetLabel,status,detail,createdAt,updateId,durationMs FROM runs ORDER BY id DESC LIMIT 50')
       .all().map(run => ({ ...run, createdAt: new Date(run.createdAt).toISOString() })),
     repositories: () => statement('SELECT name,defaultBranch FROM github_repositories ORDER BY name').all(),
     refs: (repo, kind) => statement('SELECT ref FROM github_refs WHERE repo=? AND kind=? ORDER BY ref')
@@ -101,9 +103,10 @@ export function openStore(filename) {
         UPDATE runs SET status='queued' WHERE status='running' AND updateId IS NOT NULL;
       `);
     },
-    claim: () => statement(`UPDATE runs SET status='running'
-      WHERE id=(SELECT id FROM runs WHERE status='queued' ORDER BY id LIMIT 1) RETURNING *`).get(),
+    claim: () => statement(`UPDATE runs SET status='running',startedAt=COALESCE(startedAt,?)
+      WHERE id=(SELECT id FROM runs WHERE status='queued' ORDER BY id LIMIT 1) RETURNING *`).get(Date.now()),
     recordUpdate: (id, updateId) => statement('UPDATE runs SET updateId=? WHERE id=?').run(updateId, id),
-    finish: (id, status, detail) => statement('UPDATE runs SET status=?,detail=? WHERE id=?').run(status, detail, id),
+    finish: (id, status, detail) => statement(`UPDATE runs SET status=?,detail=?,
+      durationMs=MAX(0,?-startedAt) WHERE id=?`).run(status, detail, Date.now(), id),
   };
 }

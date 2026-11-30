@@ -157,6 +157,7 @@ a.last-run-summary:hover { color: var(--accent); }
 .status-text { display: inline-flex; align-items: center; gap: .42rem; width: fit-content; color: #dddde1; font-size: .85rem; text-transform: capitalize; }
 
 .run-time { color: var(--muted); font-size: .82rem; }
+.run-duration { white-space: nowrap; }
 .run-link { display: inline-flex; align-items: center; gap: .3rem; justify-self: end; align-self: center; color: var(--muted); font-size: .82rem; white-space: nowrap; }
 .run-link:hover { color: var(--accent); }
 .run-result .status-text { line-height: 1.5rem; }

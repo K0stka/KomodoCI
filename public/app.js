@@ -442,6 +442,15 @@ function runBadge(status) {
   return badge;
 }
 
+function formatRunDuration(milliseconds) {
+  const seconds = Math.floor(milliseconds / 1000);
+  if (!seconds) return '<1s';
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  if (hours) return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+  return minutes ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
+}
+
 function renderRuns(runs) {
   const list = byId('run-list');
   byId('run-columns').hidden = !runs.length;
@@ -456,9 +465,16 @@ function renderRuns(runs) {
   for (const run of recent) {
     const row = element('article', 'run-row');
     const result = element('div', 'rule-cell run-result');
-    const timestamp = element('time', 'run-time', formatDate(run.createdAt));
+    const timing = element('span', 'run-time');
+    const timestamp = element('time', '', formatDate(run.createdAt));
     if (run.createdAt) timestamp.dateTime = run.createdAt;
-    result.append(runBadge(run.status), timestamp);
+    timing.append(timestamp);
+    if (Number.isFinite(run.durationMs)) {
+      const duration = element('span', 'run-duration', formatRunDuration(run.durationMs));
+      duration.title = 'Run duration';
+      timing.append(' · ', duration);
+    }
+    result.append(runBadge(run.status), timing);
     row.append(...flowCells(run), result);
     if (run.updateUrl) {
       const link = komodoLink('run-link', run.updateUrl);
