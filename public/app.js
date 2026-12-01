@@ -433,11 +433,13 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? 'Unknown time' : dateFormat.format(date);
 }
 
-function runBadge(status) {
+function runBadge(status, durationMs) {
   const label = status || 'unknown';
   const indicator = runIndicator(label.toLowerCase());
   indicator.setAttribute('aria-hidden', 'true');
-  const badge = element('span', 'status-text', label.replaceAll('_', ' '));
+  const statusText = label[0].toUpperCase() + label.slice(1).replaceAll('_', ' ');
+  const text = Number.isFinite(durationMs) ? `${statusText} in ${formatRunDuration(durationMs)}` : statusText;
+  const badge = element('span', 'status-text', text);
   badge.prepend(indicator);
   return badge;
 }
@@ -465,16 +467,9 @@ function renderRuns(runs) {
   for (const run of recent) {
     const row = element('article', 'run-row');
     const result = element('div', 'rule-cell run-result');
-    const timing = element('span', 'run-time');
-    const timestamp = element('time', '', formatDate(run.createdAt));
+    const timestamp = element('time', 'run-time', formatDate(run.createdAt));
     if (run.createdAt) timestamp.dateTime = run.createdAt;
-    timing.append(timestamp);
-    if (Number.isFinite(run.durationMs)) {
-      const duration = element('span', 'run-duration', formatRunDuration(run.durationMs));
-      duration.title = 'Run duration';
-      timing.append(' · ', duration);
-    }
-    result.append(runBadge(run.status), timing);
+    result.append(runBadge(run.status, run.durationMs), timestamp);
     row.append(...flowCells(run), result);
     if (run.updateUrl) {
       const link = komodoLink('run-link', run.updateUrl);
