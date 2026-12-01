@@ -29,6 +29,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   timeStyle: 'short',
 });
 const relativeTimeFormat = new Intl.RelativeTimeFormat(undefined, { style: 'short' });
+const narrowRelativeTimeFormat = new Intl.RelativeTimeFormat(undefined, { style: 'narrow' });
 const relativeTimeUnits = [
   ['year', 365 * 86400], ['month', 30 * 86400], ['day', 86400],
   ['hour', 3600], ['minute', 60],
@@ -424,7 +425,10 @@ function renderRules(rules) {
 function formatRunAge(value) {
   const seconds = (Date.now() - Date.parse(value)) / 1000;
   const unit = relativeTimeUnits.find(([, size]) => seconds >= size);
-  return unit ? relativeTimeFormat.format(-Math.floor(seconds / unit[1]), unit[0]) : 'Just now';
+  if (!unit) return 'Just now';
+  const [name, size] = unit;
+  const formatter = name === 'hour' ? narrowRelativeTimeFormat : relativeTimeFormat;
+  return formatter.format(-Math.floor(seconds / size), name);
 }
 
 function formatDate(value) {
