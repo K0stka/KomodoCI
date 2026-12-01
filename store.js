@@ -38,6 +38,21 @@ export function openStore(filename) {
   if (!hasColumn('runs', 'durationMs')) db.exec('ALTER TABLE runs ADD COLUMN durationMs INTEGER');
   db.exec('CREATE INDEX IF NOT EXISTS runs_by_rule ON runs(ruleId)');
 
+  function coalesceQueuedPushes() {
+    // A resumed run already has a start time or update ID and must keep its place.
+    db.exec(`DELETE FROM runs AS older
+      WHERE older.status='queued' AND older.event='push'
+        AND older.startedAt IS NULL AND older.updateId IS NULL
+        AND EXISTS (
+          SELECT 1 FROM runs AS newer
+          WHERE newer.ruleId=older.ruleId AND newer.id>older.id
+            AND newer.status='queued' AND newer.event='push'
+            AND newer.startedAt IS NULL AND newer.updateId IS NULL
+            AND newer.repo=older.repo COLLATE NOCASE AND newer.ref=older.ref
+            AND newer.action=older.action AND newer.target=older.target
+        )`);
+  }
+
   return {
     rules: () => statement(`SELECT rules.*, latest.createdAt AS lastRunAt, latest.status AS lastRunStatus,
       latest.updateId AS lastRunUpdateId
@@ -89,6 +104,7 @@ export function openStore(filename) {
             queued++;
           }
         }
+        if (queued && event.event === 'push') coalesceQueuedPushes();
         db.exec('COMMIT');
         return { duplicate: !fresh, queued };
       } catch (error) {
@@ -102,6 +118,7 @@ export function openStore(filename) {
         WHERE status='running' AND updateId IS NULL;
         UPDATE runs SET status='queued' WHERE status='running' AND updateId IS NOT NULL;
       `);
+      coalesceQueuedPushes();
     },
     claim: () => statement(`UPDATE runs SET status='running',startedAt=COALESCE(startedAt,?)
       WHERE id=(SELECT id FROM runs WHERE status='queued' ORDER BY id LIMIT 1) RETURNING *`).get(Date.now()),

@@ -10,6 +10,25 @@ import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import { githubEvent, matchesRef, repoToken } from '../events.js';
+import { openStore } from '../store.js';
+
+test('only the newest pending push per flow and branch is kept', () => {
+  const store = openStore(':memory:');
+  const push = { repo: 'Owner/Repo', event: 'push' };
+  const rule = { ...push, name: 'Push deploy', ref: '', action: 'DeployStack', target: 'stack-id', targetLabel: '', enabled: true };
+  store.saveRule(rule);
+  store.enqueue('first', { ...push, ref: 'main' });
+  const running = store.claim();
+  store.recordUpdate(running.id, 'komodo-update-id');
+  store.recover();
+  store.enqueue('other-branch', { ...push, ref: 'develop' });
+  store.enqueue('second', { ...push, ref: 'main' });
+  store.enqueue('third', { ...push, ref: 'main' });
+  assert.deepEqual(store.enqueue('second', { ...push, ref: 'main' }), { duplicate: true, queued: 0 });
+  assert.deepEqual(store.runs().map(run => [run.ref, run.updateId]), [
+    ['main', null], ['develop', null], ['main', 'komodo-update-id'],
+  ]);
+});
 
 test('GitHub event and filter semantics', () => {
   const repository = { full_name: 'Owner/Repo' };
