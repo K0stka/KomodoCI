@@ -63,7 +63,7 @@ The worker records which runs Komodo reports as successful or failed. If a resta
 
 ## Self-update with Komodo
 
-Configure the existing CI stack to deploy from this repository's `main` branch using `compose.komodo.yaml`. For a private repository, give Komodo a Git account with read access to this repository. Enable **Run build** and disable **Auto pull** so Komodo builds the checked-out source. Keep the dashboard and GitHub App settings in the stack environment.
+Configure the existing CI stack to deploy from this repository's `main` branch using `compose.komodo.yaml`. For a private repository, give Komodo a Git account with read access to this repository. Enable **Run build** and disable **Auto pull** so Komodo builds the checked-out source using the Compose service's `build: .` directive. The stack builds and deploys in one operation. Keep the dashboard and GitHub App settings in the stack environment.
 
 Set `CI_STATE_DIR` to the stack's existing absolute state directory. Set `CI_DASHBOARD_PUBLISH` and `CI_RELAY_PUBLISH` to the existing published ports, using the `address:port` form to bind to a specific interface. Route the public webhook to the relay port. The relay forwards only `POST /hooks/github`.
 
